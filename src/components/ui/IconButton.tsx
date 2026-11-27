@@ -3,7 +3,7 @@ import { forwardRef, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type 
 import styled, { css } from 'styled-components';
 
 /** Onde o botão está: muda só as cores. */
-export type VarianteIconButton = 'faixa' | 'superficie' | 'destaque' | 'fantasma';
+export type VarianteIconButton = 'faixa' | 'superficie' | 'destaque' | 'fantasma' | 'contorno';
 
 interface PropsBase {
   /** Texto lido por leitores de tela (obrigatório: o botão só tem ícone). */
@@ -31,6 +31,13 @@ const variantes = {
     color: ${({ theme }) => theme.cor.sobreDestaque};
     background: ${({ theme }) => theme.cor.destaque};
     box-shadow: 0 4px 12px -4px ${({ theme }) => theme.cor.sombra};
+  `,
+  /** Discreto: só o contorno (estilo elegante) */
+  contorno: css`
+    color: ${({ theme }) => theme.cor.texto};
+    background: ${({ theme }) => theme.cor.superficie};
+    box-shadow: inset 0 0 0 1px ${({ theme }) => theme.cor.bordaForte};
+    &:active:not(:disabled) { background: ${({ theme }) => theme.cor.superficieAfundada}; }
   `,
   fantasma: css`
     color: ${({ theme }) => theme.cor.textoSuave};

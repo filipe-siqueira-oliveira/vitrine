@@ -59,6 +59,16 @@ export const tokens = {
     /** Largura condensada da Archivo: cara de letreiro de lanchonete. */
     letreiro: '"wdth" 72',
     normal: '"wdth" 100',
+    /**
+     * Títulos das páginas de loja: mudam com o estilo (variáveis definidas em `cssDoEstilo`).
+     * Sem variável (controle, painel, lojas vibrantes), fica a letra de letreiro.
+     */
+    titulo: {
+      familia: 'var(--titulo-familia, var(--fonte-base)), ui-serif, Georgia, serif',
+      peso: 'var(--titulo-peso, 800)',
+      variacao: 'var(--titulo-variacao, "wdth" 72)',
+      espaco: 'var(--titulo-espaco, -0.01em)',
+    },
   },
   altura: {
     toque: '48px',

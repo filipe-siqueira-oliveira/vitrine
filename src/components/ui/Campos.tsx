@@ -91,6 +91,20 @@ export const Input = forwardRef<InputRef, InputProps>(function Input({ erro, ...
   );
 });
 
+/** Campo de senha com o botão de mostrar/esconder. */
+export const InputSenha = forwardRef<InputRef, InputProps>(function InputSenha({ erro, ...props }, ref) {
+  return (
+    <AntInput.Password
+      ref={ref}
+      size="large"
+      status={erro ? 'error' : undefined}
+      aria-invalid={erro || undefined}
+      aria-describedby={erro && props.id ? `${props.id}-erro` : undefined}
+      {...props}
+    />
+  );
+});
+
 export interface TextAreaProps extends Omit<AntTextAreaProps, 'size' | 'status'> {
   erro?: boolean;
 }

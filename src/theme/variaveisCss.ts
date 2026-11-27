@@ -59,6 +59,15 @@ export function cssDoTema(tema: TemaCompleto, forte = false): string {
   ].join('');
 }
 
+/**
+ * Variáveis que mudam com o ESTILO da loja (hoje, a letra dos títulos).
+ * O estilo vibrante usa os valores padrão (letra de letreiro), então não gera nada.
+ */
+export function cssDoEstilo(estilo: 'vibrante' | 'elegante'): string {
+  if (estilo !== 'elegante') return '';
+  return 'html:root{--titulo-familia:var(--fonte-serifa);--titulo-peso:500;--titulo-variacao:normal;--titulo-espaco:-0.012em;}';
+}
+
 /** O mesmo formato do tema, mas com `var(--c-...)` no lugar dos valores (para o styled-components). */
 export const coresCss = Object.fromEntries(
   CHAVES_PALETA.map((k) => [k, `var(${nomeVariavel(k)})`]),

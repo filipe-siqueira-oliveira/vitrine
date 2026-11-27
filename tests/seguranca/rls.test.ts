@@ -139,3 +139,97 @@ describe('administrador logado', () => {
     await admin.from('clientes').update({ ativo: true }).eq('loja', 'bolos-da-marieta');
   });
 });
+
+describe('lojista logado (dono da chapa-do-tonho, painel /minha-loja)', () => {
+  let lojista: SupabaseClient;
+  let proprio: { id: string; preco: number | null; ordem: number };
+  let alheio: { id: string; preco: number | null; ordem: number };
+  let descricaoOriginal: string | null;
+
+  beforeAll(async () => {
+    lojista = await entrar(`rls-lojista-${Date.now()}@teste.local`);
+    await admin.from('membros_loja').insert({ user_id: ids[ids.length - 1], loja: 'chapa-do-tonho' });
+    const item = (loja: string) =>
+      admin.from('itens').select('id, preco, ordem').eq('loja', loja).not('preco', 'is', null).limit(1).single();
+    proprio = (await item('chapa-do-tonho')).data!;
+    alheio = (await item('ponto-de-acucar')).data!;
+    descricaoOriginal = (await admin.from('lojas').select('descricao').eq('slug', 'chapa-do-tonho').single()).data!.descricao;
+  });
+
+  afterAll(async () => {
+    await admin.from('itens').update({ preco: proprio.preco }).eq('id', proprio.id);
+    await admin.from('lojas').update({ descricao: descricaoOriginal }).eq('slug', 'chapa-do-tonho');
+    await admin.storage.from('cardapios').remove(['chapa-do-tonho/teste-rls.webp']);
+  });
+
+  it('edita itens e os dados liberados da própria loja', async () => {
+    const item = await lojista.from('itens').update({ preco: 99.9 }).eq('id', proprio.id).select('preco');
+    expect(item.error).toBeNull();
+    expect(item.data).toEqual([{ preco: 99.9 }]);
+    const loja = await lojista.from('lojas').update({ descricao: 'Teste RLS' }).eq('slug', 'chapa-do-tonho').select('descricao');
+    expect(loja.error).toBeNull();
+    expect(loja.data).toEqual([{ descricao: 'Teste RLS' }]);
+  });
+
+  it('NÃO edita, cria nem "puxa" itens de outra loja', async () => {
+    const upd = await lojista.from('itens').update({ preco: 1 }).eq('id', alheio.id).select();
+    expect(upd.error !== null || (upd.data ?? []).length === 0).toBe(true);
+    const ins = await lojista.from('itens').insert({ loja: 'ponto-de-acucar', nome: 'Intruso' });
+    expect(ins.error).not.toBeNull();
+    const mover = await lojista.from('itens').update({ loja: 'ponto-de-acucar', categoria: null }).eq('id', proprio.id).select();
+    expect(mover.error).not.toBeNull();
+    const conferir = await admin.from('itens').select('id, loja, preco').in('id', [proprio.id, alheio.id]);
+    expect(conferir.data!.find((i) => i.id === alheio.id)!.preco).toBe(alheio.preco);
+    expect(conferir.data!.find((i) => i.id === proprio.id)!.loja).toBe('chapa-do-tonho');
+  });
+
+  it.each([
+    ['cores', { cor_principal: '#000000' }],
+    ['endereço (slug)', { slug: 'roubado' }],
+    ['marcação de prévia', { demonstracao: true }],
+    ['modo de pedido', { modo_pedido: 'direto' }],
+    ['modelos de mensagem', { msg_item: 'oi' }],
+  ])('NÃO altera %s da própria loja (só você, pelo Table Editor)', async (_rotulo, campos) => {
+    const r = await lojista.from('lojas').update(campos).eq('slug', 'chapa-do-tonho');
+    expect(r.error?.code).toBe('42501');
+  });
+
+  it('NÃO altera outra loja, NÃO apaga a própria e NÃO cria lojas', async () => {
+    const outra = await lojista.from('lojas').update({ descricao: 'Hackeado' }).eq('slug', 'ponto-de-acucar').select();
+    expect(outra.error !== null || (outra.data ?? []).length === 0).toBe(true);
+    const apagar = await lojista.from('lojas').delete().eq('slug', 'chapa-do-tonho');
+    expect(apagar.error).not.toBeNull();
+    const criar = await lojista.from('lojas').insert({ slug: 'loja-falsa', nome: 'Falsa', whatsapp: '5511900000009' });
+    expect(criar.error).not.toBeNull();
+    const ainda = await admin.from('lojas').select('slug').eq('slug', 'chapa-do-tonho');
+    expect(ainda.data!.length).toBe(1);
+  });
+
+  it('NÃO vê cobrança e NÃO se dá acesso a outra loja', async () => {
+    for (const tabela of ['clientes', 'pagamentos', 'painel_clientes']) {
+      const r = await lojista.from(tabela).select('*').limit(1);
+      expect(r.error !== null || (r.data ?? []).length === 0).toBe(true);
+    }
+    const acesso = await lojista.from('membros_loja').insert({ user_id: ids[ids.length - 1], loja: 'ponto-de-acucar' });
+    expect(acesso.error).not.toBeNull();
+    const meus = await lojista.from('membros_loja').select('loja');
+    expect(meus.data).toEqual([{ loja: 'chapa-do-tonho' }]);
+  });
+
+  it('reordenar ignora itens de outra loja', async () => {
+    const r = await lojista.rpc('reordenar_itens', { p_ids: [alheio.id] });
+    expect(r.error).toBeNull();
+    const { data } = await admin.from('itens').select('ordem').eq('id', alheio.id).single();
+    expect(data!.ordem).toBe(alheio.ordem);
+    const anonimo = await visitante.rpc('reordenar_itens', { p_ids: [proprio.id] });
+    expect(anonimo.error).not.toBeNull();
+  });
+
+  it('envia fotos só para a pasta da própria loja', async () => {
+    const foto = new Blob(['x'], { type: 'image/webp' });
+    const minha = await lojista.storage.from('cardapios').upload('chapa-do-tonho/teste-rls.webp', foto, { upsert: true });
+    expect(minha.error).toBeNull();
+    const alheia = await lojista.storage.from('cardapios').upload('ponto-de-acucar/teste-rls.webp', foto);
+    expect(alheia.error).not.toBeNull();
+  });
+});

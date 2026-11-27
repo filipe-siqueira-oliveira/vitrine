@@ -1,6 +1,7 @@
 'use client';
 /** Desktop: o pedido fica numa coluna lateral fixa (substitui a barra de baixo). */
 import { ShoppingBag } from 'lucide-react';
+import { estiloTitulo } from '@/theme/tipografia';
 import styled from 'styled-components';
 import { Button, IconeWhatsApp } from '@/components/ui';
 import { usePedido, useResumoPedido } from '@/state/pedido/ContextoPedido';
@@ -30,8 +31,7 @@ const Cartao = styled.div`
 
   h2 {
     font-size: ${({ theme }) => theme.texto.xl};
-    font-weight: 800;
-    font-variation-settings: ${({ theme }) => theme.fonte.letreiro};
+    ${estiloTitulo}
     line-height: 1;
   }
 

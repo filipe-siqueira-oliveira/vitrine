@@ -11,7 +11,7 @@ try {
 export function lerAmbienteScripts() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, '');
   const chaveSecreta = process.env.SUPABASE_SECRET_KEY;
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://seucatalogofacil.com.br').replace(/\/$/, '');
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://meucardapiofacil.vercel.app').replace(/\/$/, '');
   if (!url || !chaveSecreta) {
     console.error(
       '\n✖ Faltam variáveis no .env.local:\n' +

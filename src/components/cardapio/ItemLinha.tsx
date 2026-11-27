@@ -2,15 +2,20 @@
 /**
  * Um item na lista do cardápio. Funciona bem com ou sem foto, preço ou descrição:
  * sem foto, o texto simplesmente ocupa a linha toda (nada de espaço vazio).
+ * No estilo elegante, o nome (com serifa) e o preço ficam ligados por um pontilhado,
+ * como num cardápio impresso, e o botão "+" é só um contorno.
  */
 import { Plus } from 'lucide-react';
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
 import { Foto, IconButton, IconeWhatsApp } from '@/components/ui';
 import type { Item } from '@/domain/tipos';
+import { useEstilo } from '@/state/pedido/ContextoPedido';
+import { formatarPreco } from '@/lib/formatar';
+import { estiloTitulo } from '@/theme/tipografia';
 import { useAcoesItem } from './acoesItem';
 import { Preco } from './Preco';
 
-const Linha = styled.article`
+const Linha = styled.article<{ $elegante: boolean }>`
   position: relative;
   display: flex;
   align-items: center;
@@ -129,38 +134,115 @@ const Linha = styled.article`
   ${({ theme }) => theme.mq.mouse} {
     &:has(.abrir:hover) h3 { text-decoration: underline; text-underline-offset: 3px; }
   }
+
+  /* -------- estilo elegante -------- */
+  ${({ $elegante, theme }) =>
+    $elegante &&
+    css`
+      align-items: flex-start;
+      min-height: 0;
+      padding: 14px 0;
+      border-bottom: 0;
+
+      /* nome ........ preço */
+      .titulo {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+      }
+      h3 {
+        flex: 0 1 auto;
+        min-width: 0;
+        font-size: ${theme.texto.md};
+        ${estiloTitulo}
+        line-height: 1.25;
+      }
+      .pontos {
+        flex: 1 1 16px;
+        min-width: 16px;
+        margin-bottom: 0.4em;
+        border-bottom: 1.5px dotted ${theme.cor.bordaForte};
+      }
+      .valor {
+        flex-shrink: 0;
+        white-space: nowrap;
+        p { flex-wrap: nowrap; }
+        strong { font-weight: 600; }
+        .consulta { font-weight: 450; font-style: italic; }
+      }
+      .rodape { margin-top: 0; }
+      .anterior { font-size: ${theme.texto.sm}; color: ${theme.cor.textoFraco}; font-variant-numeric: tabular-nums; }
+      .rodape:empty { display: none; }
+
+      .foto {
+        width: 84px;
+        height: 84px;
+        margin-top: 2px;
+        ${theme.mq.tablet} {
+          width: 92px;
+          height: 92px;
+        }
+      }
+      .foto + .acao { bottom: -6px; }
+      /* Sem foto, o "+" fica alinhado à primeira linha do nome */
+      .texto + .acao { margin-top: -5px; }
+    `}
 `;
 
 export function ItemLinha({ item }: { item: Item }) {
   const acoes = useAcoesItem();
+  const elegante = useEstilo() === 'elegante';
   const direto = acoes.modo === 'direto';
   const podePedir = item.disponivel;
 
+  const nome = (
+    <h3>
+      {direto && podePedir ? (
+        <a
+          className="abrir"
+          href={acoes.linkDireto(item)}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${item.nome}, pedir pelo WhatsApp`}
+        >
+          {item.nome}
+        </a>
+      ) : direto ? (
+        item.nome
+      ) : (
+        <button type="button" className="abrir" onClick={() => acoes.abrir(item)} aria-label={`${item.nome}, ver detalhes`}>
+          {item.nome}
+        </button>
+      )}
+    </h3>
+  );
+  // No elegante, o preço antigo riscado vai para a linha de baixo (ao lado do pontilhado
+  // só cabe o preço atual, senão o nome fica espremido no celular).
+  const preco = (
+    <Preco valor={item.preco} anterior={elegante ? null : item.precoAnterior} promocao={item.emPromocao} tamanho="sm" />
+  );
+
   return (
-    <Linha data-esgotado={!podePedir || undefined}>
+    <Linha data-esgotado={!podePedir || undefined} $elegante={elegante}>
       <div className="texto">
-        <h3>
-          {direto && podePedir ? (
-            <a
-              className="abrir"
-              href={acoes.linkDireto(item)}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`${item.nome}, pedir pelo WhatsApp`}
-            >
-              {item.nome}
-            </a>
-          ) : direto ? (
-            item.nome
-          ) : (
-            <button type="button" className="abrir" onClick={() => acoes.abrir(item)} aria-label={`${item.nome}, ver detalhes`}>
-              {item.nome}
-            </button>
-          )}
-        </h3>
+        {elegante ? (
+          <div className="titulo">
+            {nome}
+            <span className="pontos" aria-hidden />
+            <span className="valor">{preco}</span>
+          </div>
+        ) : (
+          nome
+        )}
         {item.descricao && <p className="descricao">{item.descricao}</p>}
         <div className="rodape">
-          <Preco valor={item.preco} anterior={item.precoAnterior} promocao={item.emPromocao} tamanho="sm" />
+          {!elegante && preco}
+          {elegante && item.precoAnterior && item.preco !== null && (
+            <s className="anterior">
+              <span className="sr-only">Preço antigo: </span>
+              {formatarPreco(item.precoAnterior)}
+            </s>
+          )}
           {!podePedir && <span className="esgotado">Esgotado</span>}
         </div>
       </div>
@@ -180,11 +262,11 @@ export function ItemLinha({ item }: { item: Item }) {
           <IconButton
             className="acao"
             rotulo={`Adicionar ${item.nome} ao pedido`}
-            variante="destaque"
-            tamanho={36}
+            variante={elegante ? 'contorno' : 'destaque'}
+            tamanho={elegante ? 34 : 32}
             onClick={() => acoes.adicionarRapido(item)}
           >
-            <Plus size={20} strokeWidth={2.6} />
+            <Plus size={18} strokeWidth={elegante ? 2 : 2.6} />
           </IconButton>
         ))}
     </Linha>

@@ -1,7 +1,7 @@
-# Seu Catálogo Fácil
+# Meu Cardápio Fácil by Filipe
 
 Cardápios e catálogos digitais para pequenos negócios que vendem pelo Instagram e WhatsApp.
-Cada loja ganha um link (ex.: `seucatalogofacil.com.br/chapa-do-tonho`). Lá, o cliente vê os
+Cada loja ganha um link (ex.: `meucardapiofacil.vercel.app/chapa-do-tonho`). Lá, o cliente vê os
 itens, monta o pedido e envia tudo pronto e formatado para o WhatsApp da loja.
 
 > **Resumo do dia a dia:** você edita tudo no **Table Editor do Supabase**, as mudanças aparecem
@@ -43,7 +43,7 @@ itens, monta o pedido e envia tudo pronto e formatado para o WhatsApp da loja.
 ## 2. Como as peças se encaixam
 
 ```
-Cliente no celular ──► seucatalogofacil.com.br/<loja>   (Vercel, página guardada em cache)
+Cliente no celular ──► meucardapiofacil.vercel.app/<loja>   (Vercel, página guardada em cache)
                                   │  atualiza sozinha em até 60 s
                                   ▼
                Supabase: tabelas + fotos   (o público só enxerga lojas ativas)
@@ -63,7 +63,8 @@ Você ──► /controle (login por link no e-mail) ──► pagamentos, ativa
 | `pagamentos` | um registro por mensalidade recebida | **não** |
 | `painel_clientes` | situação de cada cliente no mês (só leitura) | **não** |
 | `administradores` | quem pode entrar no `/controle` | **não** |
-| `assinaturas`, `eventos_pagamento`, `membros_loja` | preparadas para o futuro (vazias) | **não** |
+| `membros_loja` | quem edita cada loja pelo painel `/minha-loja` (preenchida pelo `npm run lojista`) | **não** |
+| `assinaturas`, `eventos_pagamento` | preparadas para a cobrança automática (vazias) | **não** |
 
 Duas regras deixam a edição fácil:
 
@@ -134,8 +135,8 @@ npm run dev                 # abre o site em http://localhost:3000
 6. **Configure o login** em **Authentication**:
    - **Sign In / Providers:** deixe o Email ligado e, em **User Signups**, **desligue**
      *"Allow new users to sign up"*, para que só você consiga entrar.
-   - **URL Configuration:** em *Site URL*, coloque o endereço do site (ex.: `https://seucatalogofacil.com.br`).
-     Em *Redirect URLs*, adicione o mesmo endereço seguido de `/**` (ex.: `https://seucatalogofacil.com.br/**`).
+   - **URL Configuration:** em *Site URL*, coloque o endereço do site (ex.: `https://meucardapiofacil.vercel.app`).
+     Em *Redirect URLs*, adicione o mesmo endereço seguido de `/**` (ex.: `https://meucardapiofacil.vercel.app/**`).
    - **Não precisa mexer no modelo de e-mail.** O login usa o e-mail padrão do Supabase, e o link
      funciona em qualquer aparelho (pode pedir no computador e abrir no celular).
    - O e-mail padrão do Supabase **só entrega para membros da sua equipe no Supabase** e tem limite de
@@ -159,7 +160,7 @@ npm run dev                 # abre o site em http://localhost:3000
 |---|---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | endereço do projeto Supabase | `.env.local` **e** Vercel | não |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | chave pública (`sb_publishable_...`) | `.env.local` **e** Vercel | não |
-| `NEXT_PUBLIC_SITE_URL` | `https://seucatalogofacil.com.br` (sem `/` no final) | `.env.local` **e** Vercel | não |
+| `NEXT_PUBLIC_SITE_URL` | `https://meucardapiofacil.vercel.app` (sem `/` no final) | `.env.local` **e** Vercel | não |
 | `REVALIDATE_SECRET` | senha da atualização na hora (invente um texto longo) | `.env.local` **e** Vercel | **sim** |
 | `PROVEDOR_PAGAMENTO` | `manual` (por enquanto) | Vercel (opcional) | não |
 | `SUPABASE_SECRET_KEY` | chave secreta (`sb_secret_...`), usada **só pelos scripts** | **só** no `.env.local` | **SIM** |
@@ -172,14 +173,14 @@ npm run dev                 # abre o site em http://localhost:3000
    ```bash
    git add -A
    git commit -m "Primeira versão"
-   git remote add origin https://github.com/SEU-USUARIO/seucatalogofacil.git
+   git remote add origin https://github.com/SEU-USUARIO/meucardapiofacil.git
    git push -u origin main
    ```
 2. **Vercel:** em [vercel.com](https://vercel.com), clique em **Add New → Project**, escolha o
    repositório e, antes do primeiro deploy, abra **Environment Variables** e adicione as variáveis
    marcadas com "Vercel" na tabela acima. **Não adicione a `SUPABASE_SECRET_KEY`.**
 3. Clique em **Deploy**. Em ~1 minuto o site está no ar num endereço `*.vercel.app`.
-4. **Domínio:** em **Settings → Domains**, adicione `seucatalogofacil.com.br` e siga as instruções
+4. **Domínio:** em **Settings → Domains**, adicione o seu domínio próprio, quando tiver um (ex.: `meucardapiofacil.com.br`), e siga as instruções
    de DNS no site onde você comprou o domínio (Registro.br etc.).
 5. Pronto: **a cada `git push`, a Vercel publica sozinha a nova versão.**
 
@@ -191,11 +192,11 @@ Por padrão, cada cardápio se atualiza sozinho em até 60 segundos. Se quiser q
 
 - **Events:** Insert, Update e Delete
 - **Type:** HTTP Request, **Method:** POST
-- **URL:** `https://seucatalogofacil.com.br/api/revalidar`
+- **URL:** `https://meucardapiofacil.vercel.app/api/revalidar`
 - **HTTP Headers:** `x-segredo` = o valor de `REVALIDATE_SECRET`
 
 Para atualizar uma loja manualmente, abra no navegador:
-`https://seucatalogofacil.com.br/api/revalidar?loja=NOME-DA-LOJA&segredo=SEU_REVALIDATE_SECRET`
+`https://meucardapiofacil.vercel.app/api/revalidar?loja=NOME-DA-LOJA&segredo=SEU_REVALIDATE_SECRET`
 
 ---
 
@@ -223,6 +224,52 @@ cria o registro dela no controle de clientes e mostra o link. Depois:
 
 Também dá para criar direto no Table Editor, inserindo uma linha em `lojas`. O registro em
 `clientes` é criado sozinho.
+
+### Prévia para vender (loja que ainda não é cliente)
+
+Para mandar no direct o cardápio pronto de uma loja que você quer conquistar, crie a loja
+normalmente e marque `demonstracao` = **true** na tabela `lojas`. Enquanto estiver marcada:
+
+- a página **não aparece no Google**;
+- aparece no topo um aviso discreto: "Prévia de demonstração. Ainda não é o cardápio oficial da loja.";
+- toda mensagem enviada pelo WhatsApp começa com _"(Teste pela prévia do cardápio digital)"_, para
+  a equipe da loja não preparar um pedido de teste por engano;
+- a loja **não aparece no /controle** (ainda não é cliente, não entra na cobrança).
+
+**Fechou negócio?** Mude `demonstracao` para **false** e, na tabela `clientes`, ajuste
+`data_inicio` para o dia em que ele começou a pagar (e preencha `responsavel`).
+**Não quis?** Apague a loja na tabela `lojas` (categorias, itens e o registro em `clientes` vão
+junto) e apague a pasta dela em **Storage → cardapios**. Não deixe a marca de outra pessoa no ar
+sem autorização.
+
+### Dar ao lojista o painel dele (/minha-loja)
+
+Cada lojista pode editar o próprio cardápio pelo celular: preços, fotos, descrições, ordem dos
+itens, esgotado, promoções, categorias e os dados da loja (horário, endereço, WhatsApp, entrega,
+formas de pagamento e logo). Muda no cardápio na hora.
+
+```bash
+npm run lojista -- chapa-do-tonho email@do-lojista.com
+```
+
+O script cria a conta com uma senha fácil de digitar e mostra uma **mensagem pronta para mandar
+pelo WhatsApp** com o link de entrada (`/entrar`), o e-mail e a senha. Outros usos:
+
+- **Esqueceu a senha?** Rode o mesmo comando de novo: gera uma senha nova.
+- **Quer escolher a senha?** `npm run lojista -- chapa-do-tonho email@x.com --senha minha-senha`
+- **Tirar o acesso:** `npm run lojista -- chapa-do-tonho email@x.com --remover`
+- **Ver quem tem acesso:** `npm run lojista -- chapa-do-tonho`
+
+O que fica **só com você** (Table Editor): endereço da loja (slug), cores, modo de pedido, modelos
+de mensagem, a marcação de prévia e tudo de cobrança. O banco bloqueia o lojista nessas colunas,
+e ele nunca vê o seu controle nem as outras lojas.
+
+**Você também usa o painel:** no `/controle`, cada loja tem o botão **Editar cardápio** (você, como
+administrador, edita todas). Bem mais fácil que o Table Editor para o dia a dia.
+
+> Os lojistas entram com **senha** porque o e-mail gratuito do Supabase só chega para os membros
+> da sua equipe. Quando você tiver domínio próprio e um serviço de e-mail (ex: Resend), dá para
+> oferecer o link por e-mail a eles também.
 
 ### Trocar um preço
 
@@ -286,6 +333,20 @@ Tabela `lojas` → coluna `modo_pedido`:
 No modo carrinho, ajuste também `aceita_entrega`, `aceita_retirada`, `taxa_entrega` (vazio = "a
 combinar"), `aceita_pix`, `aceita_dinheiro`, `aceita_cartao`, `chave_pix` e `pede_data` (o campo
 "data desejada", bom para encomendas).
+
+### Escolher o estilo (vibrante ou elegante)
+
+Cada loja tem um **estilo**, na coluna `estilo` da tabela `lojas` (o Table Editor mostra uma lista
+para escolher):
+
+- **vibrante** (padrão): faixa colorida no topo, letra de letreiro, promoções em cupons
+  destacáveis. Para lanchonete, açaí, pastelaria, hamburgueria popular.
+- **elegante**: topo calmo e centralizado, títulos com serifa, itens com pontilhado até o preço
+  (como cardápio impresso), promoções em cartões discretos. A cor de destaque aparece só no
+  essencial. Para doceria, confeitaria, café, bistrô, hamburgueria artesanal.
+
+As cores da loja valem para os dois. O lojista não consegue trocar o estilo pelo painel: só você.
+A demonstração `ponto-de-acucar` usa o elegante, e as outras, o vibrante.
 
 ### Trocar as cores
 
@@ -351,6 +412,7 @@ Até **60 segundos** (ou na hora, com o webhook da seção 6). Ligar ou desligar
 | Algo errado e escondido | Abra o `/controle`: a seção **"Problemas nos dados"** mostra o que está errado, em qual tabela e item. |
 | Foto não aparece | Confira o nome em `foto` (ex.: `x-bacon.webp`) e se o arquivo está na pasta da loja no Storage (bucket `cardapios`). |
 | Link de login não chega | Veja o spam. O e-mail padrão do Supabase tem limite de poucos envios por hora (espere alguns minutos) e só entrega para o e-mail da sua conta do Supabase. |
+| Lojista não consegue entrar | Confira o e-mail exato com `npm run lojista -- <loja>`. Esqueceu a senha: rode `npm run lojista -- <loja> <email>` de novo e mande a senha nova. |
 | "Link inválido" | O link expirou ou já foi usado. Peça um novo em `/entrar`: cada link vale 1 hora e funciona uma vez só. |
 | Cor não muda | O formato precisa ser `#RRGGBB`. O banco corrige `e4572e` para `#E4572E` sozinho. |
 
@@ -361,10 +423,11 @@ Até **60 segundos** (ou na hora, com o webhook da seção 6). Ligar ou desligar
 | Comando | O que faz |
 |---|---|
 | `npm run dev` | site no seu computador (http://localhost:3000) |
-| `npm run nova-loja` | cria uma loja com valores padrão + registro no controle |
+| `npm run nova-loja` | cria uma loja (pergunta nome, WhatsApp, cor, modo e estilo) + registro no controle |
 | `npm run fotos -- <loja> <pasta>` | otimiza e envia fotos, ligando aos itens |
 | `npm run qrcode -- <loja>` / `-- --todas` | gera QR code e placa para imprimir |
 | `npm run admin -- <email>` | dá acesso ao `/controle` |
+| `npm run lojista -- <loja> <email>` | dá ao lojista o painel `/minha-loja` (e gera a senha) |
 | `npm run seed:fotos` | envia as fotos das lojas de demonstração |
 | `npm run db:iniciar` / `db:parar` | liga/desliga o Supabase local |
 | `npm run db:resetar` | recria o banco local do zero (com demonstração) |
@@ -392,7 +455,8 @@ src/
     ui/              componentes base. É o ÚNICO lugar que importa o antd.
     cardapio/        topo, cupons, categorias, itens, detalhe do item
     pedido/          barra, comanda, finalização
-    controle/        painel de clientes e pagamentos
+    controle/        painel de clientes e pagamentos, tela de login
+    lojista/         painel do lojista (/minha-loja): itens, categorias, dados da loja
   theme/             cores (montarTema), tokens, claro/escuro, integração antd + styled-components
   state/pedido/      estado do pedido (salvo no navegador, por loja)
   data/              conexões com o Supabase, validação (zod) e repositórios
@@ -419,8 +483,8 @@ Algumas escolhas técnicas:
 
 ## 11. Próximos passos (já preparados)
 
-- **Painel para cada lojista:** a tabela `membros_loja` e a função `pode_editar_loja()` já existem.
-  As regras de segurança já deixam cada lojista editar só a própria loja: falta só criar as telas.
+- **Link de acesso por e-mail para os lojistas:** hoje eles entram com senha. Com domínio próprio e
+  um serviço de e-mail (Supabase → Authentication → SMTP), o link mágico passa a chegar para eles também.
 - **Cobrança automática (Asaas ou Mercado Pago):** veja [`src/pagamentos/README.md`](src/pagamentos/README.md).
   O contrato do provedor, a rota de webhook e as tabelas já existem. A decisão de "loja no ar" fica
   num só lugar, a função `loja_esta_ativa()` do banco.

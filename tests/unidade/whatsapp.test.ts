@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { calcularPedido, chaveDaLinha, validarDadosCliente, type DadosCliente } from '@/domain/pedido';
 import type { Item, Loja } from '@/domain/tipos';
 import { formatarPreco } from '@/lib/formatar';
-import { linkWhatsApp, mensagemItem, mensagemPedido } from '@/lib/whatsapp/mensagens';
+import { AVISO_TESTE, linkWhatsApp, mensagemContato, mensagemItem, mensagemPedido } from '@/lib/whatsapp/mensagens';
 import { renderizarModelo } from '@/lib/whatsapp/modelo';
 
 const NBSP = ' ';
@@ -18,9 +18,11 @@ const loja: Loja = {
   horario: null,
   endereco: null,
   modoPedido: 'carrinho',
+  estilo: 'vibrante',
   entrega: { aceitaEntrega: true, aceitaRetirada: true, taxa: 6 },
   pagamento: { pix: true, dinheiro: true, cartao: true, chavePix: null },
   pedeData: false,
+  demonstracao: false,
   mensagens: { item: null, pedidoInicio: null, pedidoFim: null, contato: null },
 };
 
@@ -158,5 +160,18 @@ describe('validação da finalização', () => {
   it('se a loja só faz retirada, não pergunta', () => {
     const soRetirada = { ...loja, entrega: { aceitaEntrega: false, aceitaRetirada: true, taxa: null } };
     expect(validarDadosCliente({ ...cliente, recebimento: null, endereco: '' }, soRetirada)).toEqual({});
+  });
+});
+
+describe('prévia de demonstração', () => {
+  const previa = { ...loja, demonstracao: true };
+  it('marca pedido, item e contato como teste, para a loja não preparar nada por engano', () => {
+    const resumo = calcularPedido([{ chave: 'a', itemId: 'a', quantidade: 1, observacao: '' }], itens, previa, 'entrega');
+    expect(mensagemPedido(previa, resumo, cliente).startsWith(`${AVISO_TESTE}\n\n`)).toBe(true);
+    expect(mensagemItem(previa, itens.get('a')!).startsWith(AVISO_TESTE)).toBe(true);
+    expect(mensagemContato(previa).startsWith(AVISO_TESTE)).toBe(true);
+  });
+  it('loja de verdade não recebe o aviso', () => {
+    expect(mensagemContato(loja)).not.toContain(AVISO_TESTE);
   });
 });

@@ -1,17 +1,18 @@
 'use client';
 /** Seções do cardápio (uma por categoria, ou uma lista única). */
 import { UtensilsCrossed } from 'lucide-react';
-import styled from 'styled-components';
+import { estiloTitulo } from '@/theme/tipografia';
+import styled, { css } from 'styled-components';
 import type { Secao } from '@/domain/tipos';
+import { useEstilo } from '@/state/pedido/ContextoPedido';
 import { ItemLinha } from './ItemLinha';
 
-const Bloco = styled.section`
+const Bloco = styled.section<{ $elegante: boolean }>`
   padding-top: 28px;
 
   h2 {
     font-size: ${({ theme }) => theme.texto.xl};
-    font-weight: 800;
-    font-variation-settings: ${({ theme }) => theme.fonte.letreiro};
+    ${estiloTitulo}
     letter-spacing: -0.01em;
     line-height: 1;
     padding-bottom: 4px;
@@ -24,11 +25,27 @@ const Bloco = styled.section`
     font-variation-settings: ${({ theme }) => theme.fonte.normal};
     color: ${({ theme }) => theme.cor.textoFraco};
   }
+
+  /* Elegante: título com serifa sobre um fio fino, mais respiro entre as seções */
+  ${({ $elegante, theme }) =>
+    $elegante &&
+    css`
+      padding-top: 36px;
+      h2 {
+        font-size: ${theme.texto.xl};
+        line-height: 1.15;
+        padding-bottom: 10px;
+        margin-bottom: 4px;
+        border-bottom: 1px solid ${theme.cor.borda};
+      }
+    `}
 `;
 
 const Itens = styled.ul<{ $colunasLargas: boolean }>`
   display: grid;
   column-gap: 32px;
+  /* Cada item pode encolher: sem isso, um preço longo alargaria a página no celular */
+  > li { min-width: 0; }
 
   /* Tablet: duas colunas */
   @media (min-width: 768px) and (max-width: 1023px) {
@@ -51,6 +68,7 @@ const Vazio = styled.div`
 `;
 
 export function ListaCardapio({ secoes, semPainelLateral }: { secoes: Secao[]; semPainelLateral: boolean }) {
+  const elegante = useEstilo() === 'elegante';
   if (!secoes.length) {
     return (
       <Vazio>
@@ -64,7 +82,7 @@ export function ListaCardapio({ secoes, semPainelLateral }: { secoes: Secao[]; s
   return (
     <>
       {secoes.map((secao) => (
-        <Bloco key={secao.id} id={secao.id} aria-labelledby={secao.titulo ? `titulo-${secao.id}` : undefined} aria-label={secao.titulo ? undefined : 'Cardápio'}>
+        <Bloco key={secao.id} $elegante={elegante} id={secao.id} aria-labelledby={secao.titulo ? `titulo-${secao.id}` : undefined} aria-label={secao.titulo ? undefined : 'Cardápio'}>
           {secao.titulo && (
             <h2 id={`titulo-${secao.id}`}>
               {secao.titulo}

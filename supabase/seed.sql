@@ -158,3 +158,6 @@ insert into public.pagamentos (loja, pago_em, mes_referencia, observacao) values
   ('chapa-do-tonho', date_trunc('month', public.hoje_brasil())::date + interval '7 days', date_trunc('month', public.hoje_brasil())::date, 'Pix recebido'),
   ('ponto-de-acucar', date_trunc('month', public.hoje_brasil())::date - interval '1 month' + interval '5 days', date_trunc('month', public.hoje_brasil())::date - interval '1 month', null),
   ('bolos-da-marieta', date_trunc('month', public.hoje_brasil())::date - interval '1 month' + interval '2 days', date_trunc('month', public.hoje_brasil())::date - interval '1 month', null);
+
+-- A doceria é o exemplo do estilo elegante (as outras ficam no vibrante, o padrão).
+update public.lojas set estilo = 'elegante' where slug = 'ponto-de-acucar';

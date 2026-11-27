@@ -16,6 +16,7 @@ import { BotaoContato } from './BotaoContato';
 import { Cabecalho } from './Cabecalho';
 import { Container } from './Container';
 import { CuponsPromocao } from './CuponsPromocao';
+import { Destaques } from './Destaques';
 import { ListaCardapio } from './ListaCardapio';
 import { NavCategorias } from './NavCategorias';
 
@@ -48,8 +49,25 @@ const Rodape = styled.footer`
   }
 `;
 
-const Pagina = styled.div<{ $estreita: boolean }>`
+/** Aviso das prévias de demonstração: na cor da faixa, para parecer parte do cabeçalho. */
+const AvisoPrevia = styled.p<{ $calmo: boolean }>`
+  margin: 0;
+  padding: calc(7px + env(safe-area-inset-top)) 16px 7px;
+  text-align: center;
+  font-size: ${({ theme }) => theme.texto.xs};
+  line-height: 1.35;
+  /* Vibrante: na cor da faixa. Elegante (sem faixa): discreto, num tom de fundo. */
+  background: ${({ $calmo, theme }) => ($calmo ? theme.cor.superficieAfundada : theme.cor.faixa)};
+  color: ${({ $calmo, theme }) => ($calmo ? theme.cor.textoSuave : theme.cor.sobreFaixa)};
+  border-bottom: 1px dashed currentColor;
+
+  span { opacity: 0.82; }
+  strong { font-weight: 700; }
+`;
+
+const Pagina = styled.div<{ $estreita: boolean; $previa: boolean }>`
   --largura-pagina: ${({ $estreita }) => ($estreita ? '820px' : '1140px')};
+  ${({ $previa }) => $previa && '--recuo-topo: 0px;'}
 `;
 
 function Estrutura() {
@@ -91,9 +109,14 @@ function Estrutura() {
   const linkContato = linkWhatsApp(loja.whatsapp, mensagemContato(loja));
 
   return (
-    <Pagina $estreita={!carrinho}>
+    <Pagina $estreita={!carrinho} $previa={loja.demonstracao}>
+      {loja.demonstracao && (
+        <AvisoPrevia $calmo={loja.estilo === 'elegante'}>
+          <strong>Prévia de demonstração.</strong> <span>Ainda não é o cardápio oficial da loja.</span>
+        </AvisoPrevia>
+      )}
       <Cabecalho loja={loja} />
-      <CuponsPromocao itens={cardapio.promocoes} />
+      {loja.estilo === 'elegante' ? <Destaques itens={cardapio.promocoes} /> : <CuponsPromocao itens={cardapio.promocoes} />}
       {comNav && <NavCategorias secoes={cardapio.secoes} />}
       <Container>
         <Grade $comLateral={carrinho} $comNav={comNav}>
@@ -104,7 +127,7 @@ function Estrutura() {
         </Grade>
       </Container>
       <Rodape>
-        Cardápio digital por <a href={ambiente.siteUrl}>{ambiente.nomeProduto}</a>
+        Feito com <a href={ambiente.siteUrl}>{ambiente.nomeProduto}</a>
       </Rodape>
 
       <BotaoContato href={linkContato} acimaDaBarra={temItens} esconderNoDesktop={carrinho} />

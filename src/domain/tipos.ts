@@ -5,6 +5,9 @@
 
 export type ModoPedido = 'carrinho' | 'direto';
 
+/** Jeito de desenhar o cardápio: lanchonete (vibrante) ou doceria/café (elegante). */
+export type EstiloVisual = 'vibrante' | 'elegante';
+
 export interface Loja {
   slug: string;
   nome: string;
@@ -16,6 +19,7 @@ export interface Loja {
   horario: string | null;
   endereco: string | null;
   modoPedido: ModoPedido;
+  estilo: EstiloVisual;
   entrega: {
     aceitaEntrega: boolean;
     aceitaRetirada: boolean;
@@ -29,6 +33,8 @@ export interface Loja {
     chavePix: string | null;
   };
   pedeData: boolean;
+  /** Prévia para vender: sem Google, com aviso de prévia e pedidos marcados como teste */
+  demonstracao: boolean;
   /** Modelos de mensagem da loja (null = usa o padrão) */
   mensagens: {
     item: string | null;

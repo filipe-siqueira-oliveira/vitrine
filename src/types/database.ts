@@ -127,14 +127,14 @@ isOneToOne: false
                   ]
                 },"lojas": {
                   Row: {
-                    "aceita_cartao": boolean,"aceita_dinheiro": boolean,"aceita_entrega": boolean,"aceita_pix": boolean,"aceita_retirada": boolean,"atualizado_em": string,"chave_pix": string | null,"cor_destaque": string | null,"cor_principal": string,"criado_em": string,"descricao": string | null,"endereco": string | null,"horario": string | null,"id": string,"instagram": string | null,"logo": string | null,"modo_pedido": Database["public"]['Enums']["modo_pedido"],"msg_contato": string | null,"msg_item": string | null,"msg_pedido_fim": string | null,"msg_pedido_inicio": string | null,"nome": string,"pede_data": boolean,"slug": string,"taxa_entrega": number | null,"whatsapp": string
+                    "aceita_cartao": boolean,"aceita_dinheiro": boolean,"aceita_entrega": boolean,"aceita_pix": boolean,"aceita_retirada": boolean,"atualizado_em": string,"chave_pix": string | null,"cor_destaque": string | null,"cor_principal": string,"criado_em": string,"demonstracao": boolean,"descricao": string | null,"endereco": string | null,"estilo": Database["public"]['Enums']["estilo_visual"],"horario": string | null,"id": string,"instagram": string | null,"logo": string | null,"modo_pedido": Database["public"]['Enums']["modo_pedido"],"msg_contato": string | null,"msg_item": string | null,"msg_pedido_fim": string | null,"msg_pedido_inicio": string | null,"nome": string,"pede_data": boolean,"slug": string,"taxa_entrega": number | null,"whatsapp": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "aceita_cartao"?: boolean,"aceita_dinheiro"?: boolean,"aceita_entrega"?: boolean,"aceita_pix"?: boolean,"aceita_retirada"?: boolean,"atualizado_em"?: string,"chave_pix"?: string | null,"cor_destaque"?: string | null,"cor_principal"?: string,"criado_em"?: string,"descricao"?: string | null,"endereco"?: string | null,"horario"?: string | null,"id"?: string,"instagram"?: string | null,"logo"?: string | null,"modo_pedido"?: Database["public"]['Enums']["modo_pedido"],"msg_contato"?: string | null,"msg_item"?: string | null,"msg_pedido_fim"?: string | null,"msg_pedido_inicio"?: string | null,"nome": string,"pede_data"?: boolean,"slug": string,"taxa_entrega"?: number | null,"whatsapp": string
+                    "aceita_cartao"?: boolean,"aceita_dinheiro"?: boolean,"aceita_entrega"?: boolean,"aceita_pix"?: boolean,"aceita_retirada"?: boolean,"atualizado_em"?: string,"chave_pix"?: string | null,"cor_destaque"?: string | null,"cor_principal"?: string,"criado_em"?: string,"demonstracao"?: boolean,"descricao"?: string | null,"endereco"?: string | null,"estilo"?: Database["public"]['Enums']["estilo_visual"],"horario"?: string | null,"id"?: string,"instagram"?: string | null,"logo"?: string | null,"modo_pedido"?: Database["public"]['Enums']["modo_pedido"],"msg_contato"?: string | null,"msg_item"?: string | null,"msg_pedido_fim"?: string | null,"msg_pedido_inicio"?: string | null,"nome": string,"pede_data"?: boolean,"slug": string,"taxa_entrega"?: number | null,"whatsapp": string
                   }
                   Update: {
-                    "aceita_cartao"?: boolean,"aceita_dinheiro"?: boolean,"aceita_entrega"?: boolean,"aceita_pix"?: boolean,"aceita_retirada"?: boolean,"atualizado_em"?: string,"chave_pix"?: string | null,"cor_destaque"?: string | null,"cor_principal"?: string,"criado_em"?: string,"descricao"?: string | null,"endereco"?: string | null,"horario"?: string | null,"id"?: string,"instagram"?: string | null,"logo"?: string | null,"modo_pedido"?: Database["public"]['Enums']["modo_pedido"],"msg_contato"?: string | null,"msg_item"?: string | null,"msg_pedido_fim"?: string | null,"msg_pedido_inicio"?: string | null,"nome"?: string,"pede_data"?: boolean,"slug"?: string,"taxa_entrega"?: number | null,"whatsapp"?: string
+                    "aceita_cartao"?: boolean,"aceita_dinheiro"?: boolean,"aceita_entrega"?: boolean,"aceita_pix"?: boolean,"aceita_retirada"?: boolean,"atualizado_em"?: string,"chave_pix"?: string | null,"cor_destaque"?: string | null,"cor_principal"?: string,"criado_em"?: string,"demonstracao"?: boolean,"descricao"?: string | null,"endereco"?: string | null,"estilo"?: Database["public"]['Enums']["estilo_visual"],"horario"?: string | null,"id"?: string,"instagram"?: string | null,"logo"?: string | null,"modo_pedido"?: Database["public"]['Enums']["modo_pedido"],"msg_contato"?: string | null,"msg_item"?: string | null,"msg_pedido_fim"?: string | null,"msg_pedido_inicio"?: string | null,"nome"?: string,"pede_data"?: boolean,"slug"?: string,"taxa_entrega"?: number | null,"whatsapp"?: string
                   }
                   Relationships: [
                     
@@ -211,12 +211,18 @@ isOneToOne: true
 "pode_editar_loja":
 { Args: { "p_loja": string }; Returns: boolean
                            },
+"reordenar_categorias":
+{ Args: { "p_ids": (string)[] }; Returns: undefined
+                           },
+"reordenar_itens":
+{ Args: { "p_ids": (string)[] }; Returns: undefined
+                           },
 "situacao_loja":
 { Args: { "p_slug": string }; Returns: string
                            }
           }
           Enums: {
-            "modo_pedido": "carrinho"|"direto","origem_pagamento": "manual"|"asaas"|"mercadopago","provedor_pagamento": "asaas"|"mercadopago","status_assinatura": "pendente"|"ativa"|"atrasada"|"cancelada"
+            "estilo_visual": "vibrante"|"elegante","modo_pedido": "carrinho"|"direto","origem_pagamento": "manual"|"asaas"|"mercadopago","provedor_pagamento": "asaas"|"mercadopago","status_assinatura": "pendente"|"ativa"|"atrasada"|"cancelada"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -332,7 +338,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "modo_pedido": ["carrinho", "direto"],"origem_pagamento": ["manual", "asaas", "mercadopago"],"provedor_pagamento": ["asaas", "mercadopago"],"status_assinatura": ["pendente", "ativa", "atrasada", "cancelada"]
+            "estilo_visual": ["vibrante", "elegante"],"modo_pedido": ["carrinho", "direto"],"origem_pagamento": ["manual", "asaas", "mercadopago"],"provedor_pagamento": ["asaas", "mercadopago"],"status_assinatura": ["pendente", "ativa", "atrasada", "cancelada"]
           }
         }
 } as const

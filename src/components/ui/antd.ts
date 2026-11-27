@@ -5,7 +5,7 @@
 export { Sheet } from './Sheet';
 export type { SheetProps } from './Sheet';
 export { Modal, Confirmacao } from './Modal';
-export { Campo, Input, TextArea, Select, Switch, Escolha, DataInput } from './Campos';
+export { Campo, Input, InputSenha, TextArea, Select, Switch, Escolha, DataInput } from './Campos';
 export type { OpcaoEscolha } from './Campos';
 export { ProvedorAntd } from './ProvedorAntd';
 export { RegistroAntd } from './RegistroAntd';

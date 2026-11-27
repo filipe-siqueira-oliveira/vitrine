@@ -5,7 +5,7 @@
  *
  * O script faz algumas perguntas (só o nome e o WhatsApp são obrigatórios).
  * Também aceita tudo por opção, por exemplo:
- *   npm run nova-loja -- --nome "Doces da Ana" --whatsapp "(11) 98888-7777" --responsavel "Ana" --cor "#E91E63"
+ *   npm run nova-loja -- --nome "Doces da Ana" --whatsapp "(11) 98888-7777" --responsavel "Ana" --cor "#E91E63" --estilo elegante
  */
 import { createInterface } from 'node:readline/promises';
 import { lerAmbienteScripts } from './lib/ambiente';
@@ -44,6 +44,7 @@ async function main() {
   const instagram = await perguntar('Instagram (opcional)', '', 'instagram');
   const cor = await perguntar('Cor principal (#RRGGBB)', '#1F2937', 'cor');
   const modo = await perguntar('Modo de pedido: carrinho ou direto', 'carrinho', 'modo');
+  const estilo = await perguntar('Estilo: vibrante (lanchonete) ou elegante (doceria, café)', 'vibrante', 'estilo');
   const responsavel = await perguntar('Nome do responsável (opcional)', '', 'responsavel');
   const whatsResponsavel = await perguntar('WhatsApp do responsável', whatsapp, 'whatsapp-responsavel');
   const mensalidade = Number((await perguntar('Mensalidade (R$)', '20', 'mensalidade')).replace(',', '.'));
@@ -58,6 +59,7 @@ async function main() {
     instagram: instagram || null,
     cor_principal: cor,
     modo_pedido: modo === 'direto' ? 'direto' : 'carrinho',
+    estilo: estilo === 'elegante' ? 'elegante' : 'vibrante',
   });
   if (error) {
     const msg = error.message.includes('duplicate') ? `Já existe uma loja com o endereço "${slug}".` : error.message;

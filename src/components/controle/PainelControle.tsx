@@ -1,6 +1,6 @@
 'use client';
 /** Página /controle: resumo do mês, clientes por situação, pagamentos e liga/desliga. */
-import { LogOut, Table2, TriangleAlert } from 'lucide-react';
+import { LogOut, PencilLine, Table2, TriangleAlert } from 'lucide-react';
 import { useMemo, useState, useTransition } from 'react';
 import styled from 'styled-components';
 import { alterarAtivo, sair } from '@/app/(painel)/controle/acoes';
@@ -165,6 +165,9 @@ export function PainelControle({ dados, email, linkTableEditor, siteUrl }: Props
           </p>
         </div>
         <div className="acoes">
+          <IconButton rotulo="Editar cardápios (painel das lojas)" variante="fantasma" href="/minha-loja">
+            <PencilLine size={20} />
+          </IconButton>
           <IconButton rotulo="Abrir o Table Editor do Supabase" variante="fantasma" href={linkTableEditor} target="_blank" rel="noopener noreferrer">
             <Table2 size={20} />
           </IconButton>

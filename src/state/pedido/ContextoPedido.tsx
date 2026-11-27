@@ -45,6 +45,11 @@ export function useCardapio() {
   return c;
 }
 
+/** Estilo visual da loja ("vibrante" ou "elegante"), para os componentes se desenharem. */
+export function useEstilo() {
+  return useCardapio().cardapio.loja.estilo;
+}
+
 export function usePedido<T>(seletor: (estado: EstadoPedido) => T): T {
   return useStore(useCardapio().store, seletor);
 }

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Archivo } from 'next/font/google';
+import { Archivo, Newsreader } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { ambiente } from '@/config/ambiente';
 import { EstiloTema } from '@/theme/EstiloTema';
@@ -14,6 +14,17 @@ const archivo = Archivo({
   axes: ['wdth'],
   variable: '--fonte-base',
   display: 'swap',
+});
+
+// Serifa dos títulos do estilo "elegante". `preload: false`: o navegador só baixa a fonte
+// quando alguma loja elegante usa, então as lojas vibrantes não pagam nada por ela.
+const newsreader = Newsreader({
+  subsets: ['latin'],
+  // Só o peso usado nos títulos: arquivo bem menor que a fonte variável inteira.
+  weight: '500',
+  variable: '--fonte-serifa',
+  display: 'swap',
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -31,7 +42,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR" className={archivo.variable} suppressHydrationWarning>
+    <html lang="pt-BR" className={`${archivo.variable} ${newsreader.variable}`} suppressHydrationWarning>
       <head>
         {/* Aplica o tema claro/escuro antes da página aparecer (sem "piscar"). */}
         <script dangerouslySetInnerHTML={{ __html: scriptTema }} />

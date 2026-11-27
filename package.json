@@ -21,6 +21,7 @@
     "qrcode": "tsx scripts/qrcode.ts",
     "nova-loja": "tsx scripts/nova-loja.ts",
     "admin": "tsx scripts/admin.ts",
+    "lojista": "tsx scripts/lojista.ts",
     "db:enviar": "supabase db push --remote"
   },
   "dependencies": {

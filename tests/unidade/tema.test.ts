@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contraste, textoSobre } from '@/theme/cores';
+import { cssDoEstilo } from '@/theme/variaveisCss';
 import { montarTema } from '@/theme/montarTema';
 
 function corAleatoria(semente: number) {
@@ -30,5 +31,26 @@ describe('contraste garantido para QUALQUER cor de loja', () => {
         expect(contraste(p.faixa, p.fundo), msg).toBeGreaterThanOrEqual(1.2);
       }
     }
+  });
+});
+
+describe('marca quase preta no tema escuro', () => {
+  it('a faixa continua preta (o fundo clareia um pouco para separar)', () => {
+    const { escuro } = montarTema({ principal: '#000000', destaque: '#F4AB10' });
+    expect(escuro.faixa.toUpperCase()).toBe('#000000');
+    expect(contraste(escuro.faixa, escuro.fundo)).toBeGreaterThanOrEqual(1.2);
+    expect(contraste(escuro.texto, escuro.fundo)).toBeGreaterThanOrEqual(12);
+  });
+  it('marcas comuns não mudam de fundo', () => {
+    const normal = montarTema({ principal: '#E4572E' }).escuro.fundo;
+    const outra = montarTema({ principal: '#3046C5' }).escuro.fundo;
+    expect(contraste(normal, outra)).toBeLessThan(1.05);
+  });
+});
+
+describe('estilo visual da loja', () => {
+  it('vibrante usa os valores padrão (não gera CSS); elegante troca a letra dos títulos', () => {
+    expect(cssDoEstilo('vibrante')).toBe('');
+    expect(cssDoEstilo('elegante')).toContain('--titulo-familia:var(--fonte-serifa)');
   });
 });

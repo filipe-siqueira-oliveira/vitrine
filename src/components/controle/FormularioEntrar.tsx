@@ -1,11 +1,14 @@
 'use client';
-/** Login do controle por link mágico no e-mail (sem senha). */
-import { Mail, MailCheck } from 'lucide-react';
+/**
+ * Login. Lojistas entram com e-mail e senha (criados por você com `npm run lojista`).
+ * Você (administrador) também pode receber um link mágico no e-mail, sem senha.
+ */
+import { KeyRound, Mail, MailCheck } from 'lucide-react';
 import { useState } from 'react';
 import styled from 'styled-components';
 import { BotaoTema, Button } from '@/components/ui';
-import { Campo, Input } from '@/components/ui/antd';
-import { clienteLinkMagico } from '@/data/supabase/navegador';
+import { Campo, Input, InputSenha } from '@/components/ui/antd';
+import { clienteLinkMagico, clienteNavegador } from '@/data/supabase/navegador';
 
 const Tela = styled.main`
   min-height: 100dvh;
@@ -38,33 +41,63 @@ const Cartao = styled.div`
   }
   p { color: ${({ theme }) => theme.cor.textoSuave}; }
   .erro { color: ${({ theme }) => theme.cor.perigo}; font-weight: 600; }
+  .nota { font-size: ${({ theme }) => theme.texto.sm}; }
   form { display: grid; gap: 14px; }
+  .trocar { justify-self: center; }
 `;
 
-export function FormularioEntrar({ erroLink }: { erroLink: boolean }) {
+type Modo = 'senha' | 'link' | 'link-enviado';
+
+interface Props {
+  erroLink: boolean;
+  /** Para onde ir depois de entrar com senha */
+  destino: string;
+}
+
+export function FormularioEntrar({ erroLink, destino }: Props) {
+  const [modo, setModo] = useState<Modo>(erroLink ? 'link' : 'senha');
   const [email, setEmail] = useState('');
-  const [estado, setEstado] = useState<'inicio' | 'enviando' | 'enviado'>('inicio');
+  const [senha, setSenha] = useState('');
+  const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(erroLink ? 'O link expirou ou já foi usado. Peça um novo abaixo.' : null);
 
-  const enviar = async (e: React.FormEvent) => {
+  const emailValido = () => /^\S+@\S+\.\S+$/.test(email.trim());
+
+  const entrarComSenha = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
-      setErro('Digite um e-mail válido.');
-      return;
+    if (!emailValido()) return setErro('Digite um e-mail válido.');
+    if (!senha) return setErro('Digite sua senha.');
+    setEnviando(true);
+    setErro(null);
+    const { error } = await clienteNavegador().auth.signInWithPassword({ email: email.trim(), password: senha });
+    if (error) {
+      setEnviando(false);
+      if (error.status === 429) return setErro('Muitas tentativas seguidas. Espere um minuto e tente de novo.');
+      if (error.code === 'invalid_credentials' || error.status === 400) return setErro('E-mail ou senha incorretos.');
+      return setErro('Não foi possível entrar agora. Confira sua internet e tente de novo.');
     }
-    setEstado('enviando');
+    // Recarrega a página inteira para o servidor já enxergar o login (cookies).
+    window.location.replace(destino);
+  };
+
+  const pedirLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!emailValido()) return setErro('Digite um e-mail válido.');
+    setEnviando(true);
     setErro(null);
     const { error } = await clienteLinkMagico().auth.signInWithOtp({
       email: email.trim(),
       options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/auth/concluir` },
     });
-    if (error?.status === 429) {
-      setEstado('inicio');
-      setErro('Muitas tentativas seguidas. Espere um minuto e tente de novo.');
-      return;
-    }
+    setEnviando(false);
+    if (error?.status === 429) return setErro('Muitas tentativas seguidas. Espere um minuto e tente de novo.');
     // Por segurança, a mesma mensagem aparece mesmo se o e-mail não tiver acesso.
-    setEstado('enviado');
+    setModo('link-enviado');
+  };
+
+  const irPara = (novo: Modo) => {
+    setErro(null);
+    setModo(novo);
   };
 
   return (
@@ -73,7 +106,7 @@ export function FormularioEntrar({ erroLink }: { erroLink: boolean }) {
         <BotaoTema variante="fantasma" />
       </div>
       <Cartao>
-        {estado === 'enviado' ? (
+        {modo === 'link-enviado' && (
           <>
             <span className="simbolo" aria-hidden>
               <MailCheck size={26} />
@@ -83,38 +116,83 @@ export function FormularioEntrar({ erroLink }: { erroLink: boolean }) {
               Se <strong>{email.trim()}</strong> tiver acesso ao controle, você vai receber um link para entrar. Pode abrir
               em qualquer aparelho. O link vale por 1 hora e só funciona uma vez.
             </p>
-            <Button variante="secundario" onClick={() => setEstado('inicio')}>
+            <Button variante="secundario" onClick={() => irPara('link')}>
               Usar outro e-mail
             </Button>
           </>
-        ) : (
+        )}
+
+        {modo === 'senha' && (
           <>
             <span className="simbolo" aria-hidden>
-              <Mail size={26} />
+              <KeyRound size={26} />
             </span>
-            <h1>Entrar no controle</h1>
-            <p>Digite seu e-mail e enviaremos um link de acesso. Não precisa de senha.</p>
+            <h1>Entrar</h1>
+            <p>Use o e-mail e a senha que você recebeu para editar seu cardápio.</p>
             {erro && (
               <p className="erro" role="alert">
                 {erro}
               </p>
             )}
-            <form onSubmit={enviar} noValidate>
+            <form onSubmit={entrarComSenha} noValidate>
               <Campo rotulo="E-mail" htmlFor="email">
                 <Input
                   id="email"
                   type="email"
                   inputMode="email"
                   autoComplete="email"
+                  autoCapitalize="none"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="voce@email.com"
                 />
               </Campo>
-              <Button type="submit" tamanho="lg" bloco carregando={estado === 'enviando'}>
+              <Campo rotulo="Senha" htmlFor="senha">
+                <InputSenha id="senha" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} />
+              </Campo>
+              <Button type="submit" tamanho="lg" bloco carregando={enviando}>
+                Entrar
+              </Button>
+            </form>
+            <p className="nota">Esqueceu a senha? Peça uma nova para quem criou seu acesso.</p>
+            <Button className="trocar" variante="fantasma" tamanho="sm" icone={<Mail size={16} />} onClick={() => irPara('link')}>
+              Receber link de acesso por e-mail
+            </Button>
+          </>
+        )}
+
+        {modo === 'link' && (
+          <>
+            <span className="simbolo" aria-hidden>
+              <Mail size={26} />
+            </span>
+            <h1>Entrar com link</h1>
+            <p>Digite seu e-mail e enviaremos um link de acesso. Não precisa de senha.</p>
+            {erro && (
+              <p className="erro" role="alert">
+                {erro}
+              </p>
+            )}
+            <form onSubmit={pedirLink} noValidate>
+              <Campo rotulo="E-mail" htmlFor="email">
+                <Input
+                  id="email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="voce@email.com"
+                />
+              </Campo>
+              <Button type="submit" tamanho="lg" bloco carregando={enviando}>
                 Enviar link de acesso
               </Button>
             </form>
+            <Button className="trocar" variante="fantasma" tamanho="sm" icone={<KeyRound size={16} />} onClick={() => irPara('senha')}>
+              Entrar com senha
+            </Button>
           </>
         )}
       </Cartao>

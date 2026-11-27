@@ -16,19 +16,31 @@ export function linkWhatsApp(numero: string, mensagem?: string): string {
   return `https://wa.me/${digitos}${mensagem ? `?text=${encodeURIComponent(mensagem)}` : ''}`;
 }
 
+/**
+ * Numa prévia de demonstração, a mensagem chega no WhatsApp verdadeiro da loja.
+ * O aviso no começo evita que a equipe prepare um pedido de teste por engano.
+ */
+export const AVISO_TESTE = '_(Teste pela prévia do cardápio digital)_';
+function marcarTeste(loja: Loja, texto: string): string {
+  return loja.demonstracao ? `${AVISO_TESTE}\n\n${texto}` : texto;
+}
+
 /** Modo direto: mensagem sobre um item. */
 export function mensagemItem(loja: Loja, item: Item): string {
-  return renderizarModelo(loja.mensagens.item ?? MENSAGENS_PADRAO.item, {
-    loja: loja.nome,
-    item: item.nome,
-    preco: item.preco !== null ? formatarPreco(item.preco) : null,
-    categoria: item.categoria,
-  });
+  return marcarTeste(
+    loja,
+    renderizarModelo(loja.mensagens.item ?? MENSAGENS_PADRAO.item, {
+      loja: loja.nome,
+      item: item.nome,
+      preco: item.preco !== null ? formatarPreco(item.preco) : null,
+      categoria: item.categoria,
+    }),
+  );
 }
 
 /** Botão de contato geral. */
 export function mensagemContato(loja: Loja): string {
-  return renderizarModelo(loja.mensagens.contato ?? MENSAGENS_PADRAO.contato, { loja: loja.nome });
+  return marcarTeste(loja, renderizarModelo(loja.mensagens.contato ?? MENSAGENS_PADRAO.contato, { loja: loja.nome }));
 }
 
 /** Pedido completo do modo carrinho. */
@@ -87,5 +99,5 @@ export function mensagemPedido(loja: Loja, resumo: ResumoPedido, cliente: DadosC
   const fim = renderizarModelo(loja.mensagens.pedidoFim ?? MENSAGENS_PADRAO.pedidoFim, vars);
   if (fim) blocos.push(fim);
 
-  return blocos.filter(Boolean).join('\n\n');
+  return marcarTeste(loja, blocos.filter(Boolean).join('\n\n'));
 }

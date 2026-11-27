@@ -108,18 +108,29 @@ function montarPaleta(cores: CoresLoja, modo: ModoTema): Paleta {
     };
   }
 
-  const fundo = n(0.165, 1.5);
-  const superficie = n(0.205, 1.5);
+  // Marca quase preta (ex.: logo preto): em vez de clarear a faixa até virar um cinza sem
+  // graça, a faixa continua preta e o FUNDO clareia um pouco, só o suficiente para separar.
+  const marcaPreta = hexParaOklch(principal).l < 0.2;
+  let d = 0;
+  if (marcaPreta) while (d < 0.08 && contraste(principal, n(0.165 + d, 1.5)) < 1.25) d += 0.01;
+
+  const fundo = n(0.165 + d, 1.5);
+  const superficie = n(0.205 + d, 1.5);
   const texto = n(0.955, 0.6);
-  const faixa = contraste(principal, fundo) < 1.35 ? garantirSeparacao(principal, fundo, 1.35) : principal;
+  const faixa =
+    marcaPreta && contraste(principal, fundo) >= 1.2
+      ? principal
+      : contraste(principal, fundo) < 1.35
+        ? garantirSeparacao(principal, fundo, 1.35)
+        : principal;
   const destaque = garantirSeparacao(destaqueBase, superficie, 2.2);
   return {
     fundo,
     superficie,
-    superficieElevada: n(0.245, 1.5),
-    superficieAfundada: n(0.135, 1.5),
-    borda: n(0.3, 1.5),
-    bordaForte: n(0.4, 1.5),
+    superficieElevada: n(0.245 + d, 1.5),
+    superficieAfundada: n(0.135 + d, 1.5),
+    borda: n(0.3 + d, 1.5),
+    bordaForte: n(0.4 + d, 1.5),
     texto,
     textoSuave: n(0.78, 1),
     textoFraco: n(0.64, 1),

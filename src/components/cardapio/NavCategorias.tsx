@@ -4,21 +4,23 @@
  * visível. Os botões são links (#categoria), então funcionam mesmo sem JavaScript.
  */
 import { useEffect, useRef, useState } from 'react';
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
 import type { Secao } from '@/domain/tipos';
+import { useEstilo } from '@/state/pedido/ContextoPedido';
 import { Container } from './Container';
 
-const Barra = styled.nav<{ $fixa: boolean }>`
+const Barra = styled.nav<{ $fixa: boolean; $elegante: boolean }>`
   position: sticky;
   top: 0;
   z-index: ${({ theme }) => theme.z.nav};
   margin-top: 16px;
   background: ${({ theme }) => theme.cor.fundo};
-  box-shadow: ${({ $fixa, theme }) => ($fixa ? `0 1px 0 ${theme.cor.borda}, 0 8px 20px -16px ${theme.cor.sombra}` : 'none')};
+  box-shadow: ${({ $fixa, $elegante, theme }) =>
+    $fixa ? `0 1px 0 ${theme.cor.borda}, 0 8px 20px -16px ${theme.cor.sombra}` : $elegante ? `0 1px 0 ${theme.cor.borda}` : 'none'};
   transition: box-shadow ${({ theme }) => theme.duracao.media};
 `;
 
-const Lista = styled.ul`
+const Lista = styled.ul<{ $elegante: boolean }>`
   display: flex;
   gap: 6px;
   height: ${({ theme }) => theme.altura.nav};
@@ -53,9 +55,33 @@ const Lista = styled.ul`
   ${({ theme }) => theme.mq.mouse} {
     a:not([aria-current='true']):hover { background: ${({ theme }) => theme.cor.superficieAfundada}; }
   }
+
+  /* Elegante: só texto, com um traço embaixo da categoria atual */
+  ${({ $elegante, theme }) =>
+    $elegante &&
+    css`
+      gap: 22px;
+      a {
+        height: ${theme.altura.nav};
+        padding: 0;
+        border-radius: 0;
+        font-weight: 550;
+        box-shadow: inset 0 -2px 0 transparent;
+        transition: color ${theme.duracao.rapida}, box-shadow ${theme.duracao.rapida};
+      }
+      a[aria-current='true'] {
+        background: none;
+        color: ${theme.cor.texto};
+        box-shadow: inset 0 -2px 0 ${theme.cor.texto};
+      }
+      ${theme.mq.mouse} {
+        a:not([aria-current='true']):hover { background: none; color: ${theme.cor.texto}; }
+      }
+    `}
 `;
 
 export function NavCategorias({ secoes }: { secoes: Secao[] }) {
+  const elegante = useEstilo() === 'elegante';
   const [ativa, setAtiva] = useState(secoes[0]?.id);
   const [fixa, setFixa] = useState(false);
   const barraRef = useRef<HTMLElement>(null);
@@ -102,9 +128,9 @@ export function NavCategorias({ secoes }: { secoes: Secao[] }) {
   }, [ativa]);
 
   return (
-    <Barra ref={barraRef} $fixa={fixa} aria-label="Categorias do cardápio">
+    <Barra ref={barraRef} $fixa={fixa} $elegante={elegante} aria-label="Categorias do cardápio">
       <Container>
-        <Lista ref={listaRef}>
+        <Lista ref={listaRef} $elegante={elegante}>
           {secoes.map((s) => (
             <li key={s.id}>
               <a href={`#${s.id}`} aria-current={ativa === s.id ? 'true' : undefined} onClick={() => setAtiva(s.id)}>

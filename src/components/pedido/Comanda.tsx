@@ -3,12 +3,13 @@
  * O pedido em formato de COMANDA de papel: quantidade, item e valor alinhados com
  * pontilhado, observações e totais. É exatamente o que vai para o WhatsApp.
  */
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
 import { Stepper } from '@/components/ui';
 import type { ResumoPedido } from '@/domain/pedido';
 import { formatarPreco } from '@/lib/formatar';
+import { useEstilo } from '@/state/pedido/ContextoPedido';
 
-const Papel = styled.div`
+const Papel = styled.div<{ $elegante: boolean }>`
   --zigue: 8px;
   position: relative;
   padding: 18px 16px calc(18px + var(--zigue));
@@ -18,6 +19,19 @@ const Papel = styled.div`
   mask:
     linear-gradient(#000 0 0) top / 100% calc(100% - var(--zigue)) no-repeat,
     conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--zigue)) var(--zigue) repeat-x;
+
+  /* Elegante: um cartão limpo, sem o papel serrilhado e sem tracejados */
+  ${({ $elegante, theme }) =>
+    $elegante &&
+    css`
+      padding-bottom: 18px;
+      border-radius: ${theme.raio.medio};
+      mask: none;
+      /* && aumenta a prioridade: as listas abaixo são definidas depois e venceriam */
+      && .qtd { color: ${theme.cor.texto}; font-weight: 650; }
+      && .pontilhado { border-bottom-width: 1px; }
+      && .totais { border-top-style: solid; border-top-width: 1px; }
+    `}
 `;
 
 const Linhas = styled.ul`
@@ -85,9 +99,10 @@ interface ComandaProps {
 }
 
 export function Comanda({ resumo, editavel = false, aoMudarQuantidade, aoRemover }: ComandaProps) {
+  const elegante = useEstilo() === 'elegante';
   const semPreco = resumo.subtotal === 0 && resumo.temACombinar && typeof resumo.taxaEntrega !== 'number';
   return (
-    <Papel>
+    <Papel $elegante={elegante}>
       <Linhas>
         {resumo.linhas.map((l) => (
           <li key={l.chave}>
@@ -117,7 +132,7 @@ export function Comanda({ resumo, editavel = false, aoMudarQuantidade, aoRemover
         ))}
       </Linhas>
 
-      <Totais>
+      <Totais className="totais">
         <dl>
         {resumo.taxaEntrega !== null && (
           <>

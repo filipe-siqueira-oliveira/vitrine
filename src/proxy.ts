@@ -1,6 +1,6 @@
 /**
- * Roda antes das rotas do /controle e da tela de login: renova a sessão do Supabase
- * (os cookies de login) e manda quem não está logado para /entrar.
+ * Roda antes das áreas privadas (/controle, /minha-loja) e da tela de login: renova a
+ * sessão do Supabase (os cookies de login) e manda quem não está logado para /entrar.
  * A página pública das lojas NÃO passa por aqui, para continuar em cache e rápida.
  */
 import { createServerClient } from '@supabase/ssr';
@@ -27,10 +27,12 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user && request.nextUrl.pathname.startsWith('/controle')) {
+  const caminho = request.nextUrl.pathname;
+  if (!user && (caminho.startsWith('/controle') || caminho.startsWith('/minha-loja'))) {
     const destino = request.nextUrl.clone();
     destino.pathname = '/entrar';
     destino.search = '';
+    destino.searchParams.set('voltar', caminho);
     return NextResponse.redirect(destino);
   }
 
@@ -38,5 +40,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/controle/:path*', '/entrar'],
+  matcher: ['/controle/:path*', '/minha-loja/:path*', '/entrar'],
 };

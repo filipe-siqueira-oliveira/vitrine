@@ -8,7 +8,7 @@ import { EstiloTema } from '@/theme/EstiloTema';
 import { montarTema } from '@/theme/montarTema';
 
 /**
- * Página pública da loja: seucatalogofacil.com.br/<slug>
+ * Página pública da loja: meucardapiofacil.vercel.app/<slug>
  *
  * Fica guardada em cache e é refeita no máximo a cada 60 segundos quando alguém acessa
  * (ou na hora, se o Supabase avisar pelo webhook /api/revalidar). Assim, o que você muda
@@ -35,6 +35,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: { absolute: `${loja.nome} | Cardápio` },
     description: descricao,
     alternates: { canonical: `/${loja.slug}` },
+    // Prévias de demonstração (loja que ainda não é cliente) ficam fora do Google.
+    robots: loja.demonstracao ? { index: false, follow: false } : undefined,
     icons: loja.logoUrl ? { icon: loja.logoUrl, apple: loja.logoUrl } : undefined,
     openGraph: {
       type: 'website',
@@ -53,11 +55,13 @@ export async function generateViewport({ params }: Props): Promise<Viewport> {
   const r = await carregarLoja(slug.toLowerCase());
   if (r.situacao !== 'ativa') return {};
   const tema = montarTema(r.cardapio.loja.cores);
-  // A barra do navegador no celular fica com a cor da faixa da loja
+  // A barra do navegador no celular fica com a cor da faixa da loja (no estilo elegante,
+  // que não tem faixa, com a cor do fundo).
+  const cor = r.cardapio.loja.estilo === 'elegante' ? 'fundo' : 'faixa';
   return {
     themeColor: [
-      { media: '(prefers-color-scheme: light)', color: tema.claro.faixa },
-      { media: '(prefers-color-scheme: dark)', color: tema.escuro.faixa },
+      { media: '(prefers-color-scheme: light)', color: tema.claro[cor] },
+      { media: '(prefers-color-scheme: dark)', color: tema.escuro[cor] },
     ],
   };
 }
@@ -74,7 +78,7 @@ export default async function PaginaLoja({ params }: Props) {
   const tema = montarTema(r.cardapio.loja.cores);
   return (
     <>
-      <EstiloTema tema={tema} loja />
+      <EstiloTema tema={tema} loja estilo={r.cardapio.loja.estilo} />
       <PaginaCardapio cardapio={r.cardapio} tema={tema} />
     </>
   );

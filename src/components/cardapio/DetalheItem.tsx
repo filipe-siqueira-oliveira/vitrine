@@ -1,6 +1,7 @@
 'use client';
 /** Detalhe do item: foto maior, descrição, quantidade, observação e "Adicionar ao pedido". */
 import { useState } from 'react';
+import { estiloTitulo } from '@/theme/tipografia';
 import styled from 'styled-components';
 import { Button, Foto, Stepper, mostrarAviso } from '@/components/ui';
 import { Campo, Sheet, TextArea } from '@/components/ui/antd';
@@ -25,8 +26,7 @@ const Corpo = styled.div<{ $semFoto: boolean }>`
 
   h2 {
     font-size: ${({ theme }) => theme.texto.xxl};
-    font-weight: 800;
-    font-variation-settings: ${({ theme }) => theme.fonte.letreiro};
+    ${estiloTitulo}
     line-height: 1;
     letter-spacing: -0.015em;
     text-wrap: balance;

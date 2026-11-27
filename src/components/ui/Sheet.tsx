@@ -7,6 +7,7 @@
 import { Drawer, Modal } from 'antd';
 import { ChevronLeft, X } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { estiloTitulo } from '@/theme/tipografia';
 import styled from 'styled-components';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { breakpoints } from '@/theme/tokens';
@@ -35,8 +36,7 @@ const Cabecalho = styled.div`
     flex: 1;
     min-width: 0;
     font-size: ${({ theme }) => theme.texto.xl};
-    font-weight: 800;
-    font-variation-settings: ${({ theme }) => theme.fonte.letreiro};
+    ${estiloTitulo}
     line-height: 1.05;
     letter-spacing: -0.01em;
     color: ${({ theme }) => theme.cor.texto};

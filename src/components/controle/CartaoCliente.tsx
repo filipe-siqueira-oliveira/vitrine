@@ -1,6 +1,6 @@
 'use client';
 /** Um cliente no controle: situação da mensalidade, ações rápidas e liga/desliga do cardápio. */
-import { ExternalLink, Wallet } from 'lucide-react';
+import { ExternalLink, PencilLine, Wallet } from 'lucide-react';
 import styled from 'styled-components';
 import { Button, IconeWhatsApp } from '@/components/ui';
 import { Switch } from '@/components/ui/antd';
@@ -132,6 +132,9 @@ export function CartaoCliente({ cliente: c, siteUrl, aoRegistrar, aoAlternar, al
       <div className="acoes">
         <Button tamanho="sm" icone={<Wallet size={16} />} onClick={aoRegistrar}>
           Registrar pagamento
+        </Button>
+        <Button tamanho="sm" variante="secundario" icone={<PencilLine size={16} />} href={`/minha-loja/${c.loja}`}>
+          Editar cardápio
         </Button>
         {c.whatsappResponsavel && !c.pagoNoMes && c.situacao !== 'inativo' && (
           <Button

@@ -4,11 +4,11 @@
  * "Database Webhook" (Database → Webhooks) para as tabelas lojas, categorias, itens e
  * clientes, chamando:
  *
- *   POST https://seucatalogofacil.com.br/api/revalidar
+ *   POST https://meucardapiofacil.vercel.app/api/revalidar
  *   Cabeçalho:  x-segredo: <o mesmo valor de REVALIDATE_SECRET>
  *
  * Também dá para atualizar uma loja manualmente abrindo no navegador:
- *   https://seucatalogofacil.com.br/api/revalidar?loja=chapa-do-tonho&segredo=<REVALIDATE_SECRET>
+ *   https://meucardapiofacil.vercel.app/api/revalidar?loja=chapa-do-tonho&segredo=<REVALIDATE_SECRET>
  */
 import { revalidatePath } from 'next/cache';
 import { NextResponse, type NextRequest } from 'next/server';

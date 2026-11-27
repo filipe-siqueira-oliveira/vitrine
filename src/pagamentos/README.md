@@ -23,4 +23,4 @@ Hoje a cobrança é **manual**: você recebe o Pix e registra em `/controle`.
    duplicar) e atualiza `assinaturas.status`. Isso exige a chave secreta no servidor, só nessa rota.
 4. Trocar o corpo de `loja_esta_ativa()` (nova migration) para também considerar `assinaturas.status`.
 5. Cadastrar a URL do webhook no painel do provedor:
-   `https://seucatalogofacil.com.br/api/webhooks/pagamentos/asaas` (ou `/mercadopago`).
+   `https://meucardapiofacil.vercel.app/api/webhooks/pagamentos/asaas` (ou `/mercadopago`).

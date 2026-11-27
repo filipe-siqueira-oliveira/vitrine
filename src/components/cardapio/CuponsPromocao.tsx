@@ -1,8 +1,8 @@
 'use client';
 /**
- * PROMOÇÕES EM CUPONS — o elemento de destaque do template.
- * Cada promoção vira um cupom destacável na cor de destaque da loja: foto (ou o preço
- * em tamanho grande, quando não há foto), linha picotada com recortes nas laterais,
+ * PROMOÇÕES EM CUPONS (estilo vibrante; o elegante usa `Destaques`).
+ * Cada promoção vira um cupom destacável na cor de destaque da loja: foto (ou o nome do
+ * item em letra grande, quando não há foto), linha picotada com recortes nas laterais,
  * preço antigo riscado e o novo preço.
  */
 import { Plus, Ticket } from 'lucide-react';
@@ -10,10 +10,12 @@ import styled, { css } from 'styled-components';
 import { Foto, IconeWhatsApp } from '@/components/ui';
 import type { Item } from '@/domain/tipos';
 import { formatarPreco } from '@/lib/formatar';
+import { estiloTitulo } from '@/theme/tipografia';
 import { useAcoesItem } from './acoesItem';
 import { Container } from './Container';
+import { Trilho } from './Trilho';
 
-const ALTURA_TOPO = 150; // altura da foto / bloco de preço
+const ALTURA_TOPO = 150; // altura da foto / bloco do nome
 const PADDING = 8;
 const RAIO_FURO = 11;
 const Y_PICOTE = PADDING + ALTURA_TOPO + 10;
@@ -26,44 +28,9 @@ const Secao = styled.section`
     align-items: center;
     gap: 8px;
     font-size: ${({ theme }) => theme.texto.xl};
-    font-weight: 800;
-    font-variation-settings: ${({ theme }) => theme.fonte.letreiro};
-    letter-spacing: -0.01em;
+    ${estiloTitulo}
     line-height: 1;
     svg { color: ${({ theme }) => theme.cor.destaqueTexto}; }
-  }
-`;
-
-const Trilho = styled.ul<{ $unico: boolean }>`
-  display: flex;
-  gap: 12px;
-  margin-top: 14px;
-  padding: 2px max(16px, env(safe-area-inset-left)) 14px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: 16px;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  &::-webkit-scrollbar { display: none; }
-
-  > li {
-    flex: 0 0 ${({ $unico }) => ($unico ? '100%' : 'min(78%, 292px)')};
-    scroll-snap-align: start;
-    display: flex;
-  }
-
-  ${({ theme }) => theme.mq.tablet} {
-    padding-left: 32px;
-    padding-right: 32px;
-    scroll-padding-inline: 32px;
-    > li { flex-basis: ${({ $unico }) => ($unico ? 'min(100%, 420px)' : '280px')}; }
-  }
-
-  /* No desktop, os cupons ficam alinhados à largura da página */
-  ${({ theme }) => theme.mq.desktop} {
-    max-width: var(--largura-pagina, ${({ theme }) => theme.largura.pagina});
-    margin-left: auto;
-    margin-right: auto;
   }
 `;
 
@@ -130,24 +97,26 @@ const Topo = styled.div`
 
   [data-esgotado='true'] & img { filter: grayscale(1); opacity: 0.6; }
 
-  .preco-grande {
+  /* Sem foto: o NOME do item em letra de letreiro (o preço aparece uma vez só, embaixo) */
+  .nome-grande {
     position: absolute;
     inset: 0;
-    display: grid;
-    place-content: center;
-    text-align: center;
-    gap: 2px;
+    display: flex;
+    align-items: flex-end;
+    padding: 14px 14px 12px;
     background:
-      repeating-linear-gradient(-45deg, transparent 0 10px, color-mix(in srgb, currentColor 6%, transparent) 10px 20px);
-    strong {
-      font-size: clamp(2.4rem, 12vw, 3.2rem);
-      font-weight: 800;
-      font-variation-settings: ${({ theme }) => theme.fonte.letreiro};
-      line-height: 0.95;
-      letter-spacing: -0.02em;
-      font-variant-numeric: tabular-nums;
+      repeating-linear-gradient(-45deg, transparent 0 10px, color-mix(in srgb, currentColor 4%, transparent) 10px 20px);
+    span {
+      font-size: clamp(1.6rem, 7.4vw, 2rem);
+      ${estiloTitulo}
+      line-height: 0.98;
+      letter-spacing: -0.015em;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
-    s { font-size: ${({ theme }) => theme.texto.sm}; opacity: 0.8; }
   }
 `;
 
@@ -229,14 +198,13 @@ function ConteudoCupom({ item, direto, primeiro }: { item: Item; direto: boolean
         {item.fotoUrl ? (
           <Foto src={item.fotoUrl} alt="" fill sizes="(min-width: 768px) 280px, 78vw" preload={primeiro} loading={primeiro ? "eager" : undefined} />
         ) : (
-          <div className="preco-grande" aria-hidden>
-            {item.preco !== null ? <strong>{formatarPreco(item.preco)}</strong> : <strong>Oferta</strong>}
-            {item.precoAnterior && <s>{formatarPreco(item.precoAnterior)}</s>}
+          <div className="nome-grande">
+            <span>{item.nome}</span>
           </div>
         )}
       </Topo>
       <Base>
-        <span className="nome">{item.nome}</span>
+        {item.fotoUrl && <span className="nome">{item.nome}</span>}
         <span className="precos">
           {item.preco === null ? (
             <span className="consulta">Sob consulta</span>
