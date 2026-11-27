@@ -418,6 +418,7 @@ Até **60 segundos** (ou na hora, com o webhook da seção 6). Ligar ou desligar
 | Foto não aparece | Confira o nome em `foto` (ex.: `x-bacon.webp`) e se o arquivo está na pasta da loja no Storage (bucket `cardapios`). |
 | Link de login não chega | Veja o spam. O e-mail padrão do Supabase tem limite de poucos envios por hora (espere alguns minutos) e só entrega para o e-mail da sua conta do Supabase. |
 | Lojista não consegue entrar | Confira o e-mail exato com `npm run lojista -- <loja>`. Esqueceu a senha: rode `npm run lojista -- <loja> <email>` de novo e mande a senha nova. |
+| Link de login abre outro site (ex.: `localhost:3000`) | No Supabase, **Authentication → URL Configuration**: em *Site URL* coloque o endereço do site e, em *Redirect URLs*, o mesmo endereço com `/**` no fim (e `http://localhost:3100/**` para testar no computador). Depois peça um link novo. |
 | "Link inválido" | O link expirou ou já foi usado. Peça um novo em `/entrar`: cada link vale 1 hora e funciona uma vez só. |
 | Cor não muda | O formato precisa ser `#RRGGBB`. O banco corrige `e4572e` para `#E4572E` sozinho. |
 
