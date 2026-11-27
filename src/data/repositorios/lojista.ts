@@ -12,12 +12,12 @@ import type { Database } from '@/types/database';
 type Tabelas = Database['public']['Tables'];
 
 export const COLUNAS_LOJA =
-  'slug, nome, descricao, logo, whatsapp, instagram, horario, endereco, modo_pedido, aceita_entrega, aceita_retirada, taxa_entrega, aceita_pix, aceita_dinheiro, aceita_cartao, chave_pix, pede_data, demonstracao' as const;
+  'slug, nome, descricao, logo, whatsapp, instagram, horario, endereco, modo_pedido, aceita_entrega, aceita_retirada, taxa_entrega, aceita_pix, aceita_dinheiro, aceita_cartao, chave_pix, pede_data, demonstracao, estilo, cor_principal, cor_destaque' as const;
 export type LojaEditavel = Pick<
   Tabelas['lojas']['Row'],
   | 'slug' | 'nome' | 'descricao' | 'logo' | 'whatsapp' | 'instagram' | 'horario' | 'endereco' | 'modo_pedido'
   | 'aceita_entrega' | 'aceita_retirada' | 'taxa_entrega' | 'aceita_pix' | 'aceita_dinheiro' | 'aceita_cartao'
-  | 'chave_pix' | 'pede_data' | 'demonstracao'
+  | 'chave_pix' | 'pede_data' | 'demonstracao' | 'estilo' | 'cor_principal' | 'cor_destaque'
 >;
 export type ItemEditavel = Pick<
   Tabelas['itens']['Row'],

@@ -199,7 +199,10 @@ isOneToOne: true
                 }
           }
           Functions: {
-            "eh_admin":
+            "definir_aparencia":
+{ Args: { "p_cor_destaque": string,"p_cor_principal": string,"p_estilo": Database["public"]['Enums']["estilo_visual"],"p_loja": string }; Returns: undefined
+                           },
+"eh_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "hoje_brasil":

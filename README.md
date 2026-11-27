@@ -341,8 +341,13 @@ combinar"), `aceita_pix`, `aceita_dinheiro`, `aceita_cartao`, `chave_pix` e `ped
 
 ### Escolher o estilo (vibrante ou elegante)
 
-Cada loja tem um **estilo**, na coluna `estilo` da tabela `lojas` (o Table Editor mostra uma lista
-para escolher):
+**Pelo painel (com prévia):** entre em `/minha-loja/<loja>` → aba **Dados da loja** → seção
+**Aparência**, que só você vê. Escolha o estilo e as duas cores e veja a página real da loja ao lado,
+numa moldura de celular ou de computador, mudando a cada clique. Os clientes só veem a mudança
+quando você toca em **Colocar no ar**. "Desfazer" volta para o que está no ar.
+
+Também dá para trocar no Table Editor, na coluna `estilo` da tabela `lojas` (lista para escolher).
+Os dois estilos:
 
 - **vibrante** (padrão): faixa colorida no topo, letra de letreiro, promoções em cupons
   destacáveis. Para lanchonete, açaí, pastelaria, hamburgueria popular.

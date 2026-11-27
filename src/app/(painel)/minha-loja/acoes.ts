@@ -6,6 +6,7 @@
  * Depois de cada mudança, a página pública da loja é atualizada na hora.
  */
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { SLUG_VALIDO } from '@/data/repositorios/cardapio';
 import { sessaoAdmin } from '@/data/repositorios/controle';
 import {
@@ -198,6 +199,32 @@ export async function definirLogo(loja: string, arquivo: string | null): Promise
   const supabase = await acessar(loja);
   if (!supabase) return SESSAO_EXPIRADA;
   const { error } = await supabase.from('lojas').update({ logo: arquivo }).eq('slug', loja);
+  if (error) return falha(mensagemDoBanco(error));
+  atualizar(loja, true);
+  return { ok: true };
+}
+
+/* --------------------------- APARÊNCIA (só admin) --------------------------- */
+
+const esquemaAparencia = z.object({
+  estilo: z.enum(['vibrante', 'elegante']),
+  principal: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Cor principal inválida (use #RRGGBB).'),
+  destaque: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Cor de destaque inválida (use #RRGGBB).').nullable(),
+});
+
+/** Estilo e cores da loja. A função do banco confere se quem chama é administrador. */
+export async function salvarAparencia(loja: string, entrada: z.input<typeof esquemaAparencia>): Promise<ResultadoAcao> {
+  const dados = esquemaAparencia.safeParse(entrada);
+  if (!dados.success) return falha(primeiroErro(dados.error));
+  if (!SLUG_VALIDO.test(loja)) return falha('Loja inválida.');
+  const { supabase, admin } = await sessaoAdmin();
+  if (!admin) return falha('Só o administrador muda a aparência da loja.');
+  const { error } = await supabase.rpc('definir_aparencia', {
+    p_loja: loja,
+    p_estilo: dados.data.estilo,
+    p_cor_principal: dados.data.principal.toUpperCase(),
+    p_cor_destaque: dados.data.destaque?.toUpperCase() ?? '',
+  });
   if (error) return falha(mensagemDoBanco(error));
   atualizar(loja, true);
   return { ok: true };

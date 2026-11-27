@@ -233,3 +233,38 @@ describe('lojista logado (dono da chapa-do-tonho, painel /minha-loja)', () => {
     expect(alheia.error).not.toBeNull();
   });
 });
+
+describe('aparência (estilo e cores) pelo painel', () => {
+  const args = { p_loja: 'chapa-do-tonho', p_estilo: 'elegante', p_cor_principal: '#112233', p_cor_destaque: '' };
+  let original: { estilo: string; cor_principal: string; cor_destaque: string | null };
+
+  beforeAll(async () => {
+    original = (await admin.from('lojas').select('estilo, cor_principal, cor_destaque').eq('slug', 'chapa-do-tonho').single()).data!;
+  });
+  afterAll(async () => {
+    await admin.from('lojas').update(original).eq('slug', 'chapa-do-tonho');
+  });
+
+  it('visitante e usuário comum NÃO conseguem mudar', async () => {
+    expect((await visitante.rpc('definir_aparencia', args)).error).not.toBeNull();
+    expect((await comum.rpc('definir_aparencia', args)).error?.code).toBe('42501');
+  });
+
+  it('dono da loja também NÃO (só o administrador)', async () => {
+    const { data, error } = await admin.auth.admin.createUser({ email: `rls-dono-ap-${Date.now()}@teste.local`, password: SENHA, email_confirm: true });
+    if (error) throw error;
+    ids.push(data.user.id);
+    await admin.from('membros_loja').insert({ user_id: data.user.id, loja: 'chapa-do-tonho' });
+    const dono = createClient(url, chavePublica, opcoes);
+    await dono.auth.signInWithPassword({ email: data.user.email!, password: SENHA });
+    expect((await dono.rpc('definir_aparencia', args)).error?.code).toBe('42501');
+    const { data: loja } = await admin.from('lojas').select('estilo').eq('slug', 'chapa-do-tonho').single();
+    expect(loja!.estilo).toBe(original.estilo);
+  });
+
+  it('administrador muda estilo e cores (destaque vazio = usa a principal)', async () => {
+    expect((await administrador.rpc('definir_aparencia', args)).error).toBeNull();
+    const { data } = await admin.from('lojas').select('estilo, cor_principal, cor_destaque').eq('slug', 'chapa-do-tonho').single();
+    expect(data).toEqual({ estilo: 'elegante', cor_principal: '#112233', cor_destaque: null });
+  });
+});

@@ -10,6 +10,7 @@ import type { LojaEditavel } from '@/data/repositorios/lojista';
 import { formatarTelefone, lerValor } from '@/lib/formatar';
 import { urlDaFoto } from '@/lib/fotos';
 import { enviarImagem } from '@/lib/imagens/enviarFoto';
+import { AparenciaLoja } from './AparenciaLoja';
 import { CampoFoto, type MudancaFoto } from './CampoFoto';
 import { CorpoJanela, LinhaSwitch, precoParaCampo } from './comum';
 
@@ -25,6 +26,15 @@ const Secao = styled.section`
   h2 { font-size: ${({ theme }) => theme.texto.lg}; font-weight: 800; font-variation-settings: ${({ theme }) => theme.fonte.letreiro}; }
   .sub { margin-top: -12px; font-size: ${({ theme }) => theme.texto.sm}; color: ${({ theme }) => theme.cor.textoSuave}; }
   .linha-botao { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+`;
+
+/**
+ * Os campos salvos pelo botão "Salvar dados da loja". A barra só fica presa no rodapé da
+ * tela enquanto estes campos estão à vista (não flutua sobre o logo nem sobre a Aparência,
+ * que têm botões próprios).
+ */
+const CamposComBarra = styled.div`
+  margin-top: 14px;
 `;
 
 /** Barra de salvar presa no rodapé da tela, para não precisar rolar até o fim. */
@@ -91,9 +101,11 @@ function TrocarSenha({ aoFechar }: { aoFechar: () => void }) {
 interface Props {
   loja: LojaEditavel;
   email: string;
+  /** Administrador vê também a seção "Aparência" (estilo e cores, com prévia) */
+  admin: boolean;
 }
 
-export function FormularioDadosLoja({ loja, email }: Props) {
+export function FormularioDadosLoja({ loja, email, admin }: Props) {
   const carrinho = loja.modo_pedido === 'carrinho';
 
   const [nome, setNome] = useState(loja.nome);
@@ -161,6 +173,10 @@ export function FormularioDadosLoja({ loja, email }: Props) {
 
   return (
     <>
+      {admin && (
+        // A chave muda quando a aparência salva muda: a seção recomeça com os valores novos.
+        <AparenciaLoja key={`${loja.estilo}-${loja.cor_principal}-${loja.cor_destaque}`} loja={loja} />
+      )}
       <Secao aria-labelledby="sec-logo">
         <h2 id="sec-logo">Logo</h2>
         <CampoFoto tipo="logo" urlAtual={urlDaFoto(loja.slug, loja.logo)} mudanca={logo} aoMudar={setLogo} rotuloEscolher="Escolher logo" />
@@ -176,84 +192,86 @@ export function FormularioDadosLoja({ loja, email }: Props) {
         )}
       </Secao>
 
-      <Secao aria-labelledby="sec-sobre">
-        <h2 id="sec-sobre">Sobre a loja</h2>
-        <p className="sub">Aparece no topo do cardápio.</p>
-        <Campo rotulo="Nome da loja" htmlFor="loja-nome">
-          <Input id="loja-nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={80} />
-        </Campo>
-        <Campo rotulo="Descrição" htmlFor="loja-descricao" opcional>
-          <TextArea
-            id="loja-descricao"
-            value={descricao}
-            onChange={(e) => setDescricao(e.target.value)}
-            maxLength={300}
-            placeholder="Ex: Hambúrguer artesanal na chapa desde 2015."
-          />
-        </Campo>
-        <Campo rotulo="Horário" htmlFor="loja-horario" opcional>
-          <Input id="loja-horario" value={horario} onChange={(e) => setHorario(e.target.value)} maxLength={120} placeholder="Ex: Terça a domingo, das 18h às 23h" />
-        </Campo>
-        <Campo rotulo="Endereço" htmlFor="loja-endereco" opcional>
-          <Input id="loja-endereco" value={endereco} onChange={(e) => setEndereco(e.target.value)} maxLength={200} placeholder="Ex: Rua das Flores, 120 - Centro" />
-        </Campo>
-        <Campo rotulo="Instagram" htmlFor="loja-instagram" opcional>
-          <Input id="loja-instagram" prefix="@" value={instagram} onChange={(e) => setInstagram(e.target.value)} maxLength={60} autoCapitalize="none" />
-        </Campo>
-      </Secao>
-
-      <Secao aria-labelledby="sec-whatsapp">
-        <h2 id="sec-whatsapp">WhatsApp dos pedidos</h2>
-        <Campo rotulo="Número com DDD" htmlFor="loja-whatsapp" dica="Os pedidos e as dúvidas dos clientes chegam neste número.">
-          <Input id="loja-whatsapp" inputMode="tel" autoComplete="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="(11) 98888-7777" />
-        </Campo>
-      </Secao>
-
-      {carrinho && (
-        <Secao aria-labelledby="sec-entrega">
-          <h2 id="sec-entrega">Entrega e retirada</h2>
-          <LinhaSwitch rotulo="Faz entrega" ligado={aceitaEntrega} aoMudar={setAceitaEntrega}>
-            <div style={{ marginTop: 12 }}>
-              <Campo rotulo="Taxa de entrega" htmlFor="loja-taxa" opcional dica="Vazio = “a combinar”. 0 = entrega grátis.">
-                <Input id="loja-taxa" inputMode="decimal" prefix="R$" value={taxa} onChange={(e) => setTaxa(e.target.value)} placeholder="a combinar" />
-              </Campo>
-            </div>
-          </LinhaSwitch>
-          <LinhaSwitch rotulo="Cliente pode retirar na loja" ligado={aceitaRetirada} aoMudar={setAceitaRetirada} />
-          <LinhaSwitch
-            rotulo="Perguntar a data desejada"
-            dica="Para encomendas: o cliente escolhe o dia em que quer receber."
-            ligado={pedeData}
-            aoMudar={setPedeData}
-          />
+      <CamposComBarra>
+        <Secao aria-labelledby="sec-sobre">
+          <h2 id="sec-sobre">Sobre a loja</h2>
+          <p className="sub">Aparece no topo do cardápio.</p>
+          <Campo rotulo="Nome da loja" htmlFor="loja-nome">
+            <Input id="loja-nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={80} />
+          </Campo>
+          <Campo rotulo="Descrição" htmlFor="loja-descricao" opcional>
+            <TextArea
+              id="loja-descricao"
+              value={descricao}
+              onChange={(e) => setDescricao(e.target.value)}
+              maxLength={300}
+              placeholder="Ex: Hambúrguer artesanal na chapa desde 2015."
+            />
+          </Campo>
+          <Campo rotulo="Horário" htmlFor="loja-horario" opcional>
+            <Input id="loja-horario" value={horario} onChange={(e) => setHorario(e.target.value)} maxLength={120} placeholder="Ex: Terça a domingo, das 18h às 23h" />
+          </Campo>
+          <Campo rotulo="Endereço" htmlFor="loja-endereco" opcional>
+            <Input id="loja-endereco" value={endereco} onChange={(e) => setEndereco(e.target.value)} maxLength={200} placeholder="Ex: Rua das Flores, 120 - Centro" />
+          </Campo>
+          <Campo rotulo="Instagram" htmlFor="loja-instagram" opcional>
+            <Input id="loja-instagram" prefix="@" value={instagram} onChange={(e) => setInstagram(e.target.value)} maxLength={60} autoCapitalize="none" />
+          </Campo>
         </Secao>
-      )}
 
-      {carrinho && (
-        <Secao aria-labelledby="sec-pagamento">
-          <h2 id="sec-pagamento">Formas de pagamento</h2>
-          <LinhaSwitch rotulo="Pix" ligado={aceitaPix} aoMudar={setAceitaPix}>
-            <div style={{ marginTop: 12 }}>
-              <Campo rotulo="Chave Pix" htmlFor="loja-pix" opcional dica="Se preencher, o cliente vê a chave ao finalizar o pedido, com botão de copiar.">
-                <Input id="loja-pix" value={chavePix} onChange={(e) => setChavePix(e.target.value)} maxLength={120} autoCapitalize="none" />
-              </Campo>
-            </div>
-          </LinhaSwitch>
-          <LinhaSwitch rotulo="Dinheiro" dica="O cliente pode pedir troco." ligado={aceitaDinheiro} aoMudar={setAceitaDinheiro} />
-          <LinhaSwitch rotulo="Cartão" dica="Na entrega ou na retirada." ligado={aceitaCartao} aoMudar={setAceitaCartao} />
+        <Secao aria-labelledby="sec-whatsapp">
+          <h2 id="sec-whatsapp">WhatsApp dos pedidos</h2>
+          <Campo rotulo="Número com DDD" htmlFor="loja-whatsapp" dica="Os pedidos e as dúvidas dos clientes chegam neste número.">
+            <Input id="loja-whatsapp" inputMode="tel" autoComplete="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="(11) 98888-7777" />
+          </Campo>
         </Secao>
-      )}
 
-      <BarraSalvar>
-        {erro && (
-          <p className="erro" role="alert">
-            {erro}
-          </p>
+        {carrinho && (
+          <Secao aria-labelledby="sec-entrega">
+            <h2 id="sec-entrega">Entrega e retirada</h2>
+            <LinhaSwitch rotulo="Faz entrega" ligado={aceitaEntrega} aoMudar={setAceitaEntrega}>
+              <div style={{ marginTop: 12 }}>
+                <Campo rotulo="Taxa de entrega" htmlFor="loja-taxa" opcional dica="Vazio = “a combinar”. 0 = entrega grátis.">
+                  <Input id="loja-taxa" inputMode="decimal" prefix="R$" value={taxa} onChange={(e) => setTaxa(e.target.value)} placeholder="a combinar" />
+                </Campo>
+              </div>
+            </LinhaSwitch>
+            <LinhaSwitch rotulo="Cliente pode retirar na loja" ligado={aceitaRetirada} aoMudar={setAceitaRetirada} />
+            <LinhaSwitch
+              rotulo="Perguntar a data desejada"
+              dica="Para encomendas: o cliente escolhe o dia em que quer receber."
+              ligado={pedeData}
+              aoMudar={setPedeData}
+            />
+          </Secao>
         )}
-        <Button bloco tamanho="lg" onClick={salvar} carregando={salvando}>
-          Salvar dados da loja
-        </Button>
-      </BarraSalvar>
+
+        {carrinho && (
+          <Secao aria-labelledby="sec-pagamento">
+            <h2 id="sec-pagamento">Formas de pagamento</h2>
+            <LinhaSwitch rotulo="Pix" ligado={aceitaPix} aoMudar={setAceitaPix}>
+              <div style={{ marginTop: 12 }}>
+                <Campo rotulo="Chave Pix" htmlFor="loja-pix" opcional dica="Se preencher, o cliente vê a chave ao finalizar o pedido, com botão de copiar.">
+                  <Input id="loja-pix" value={chavePix} onChange={(e) => setChavePix(e.target.value)} maxLength={120} autoCapitalize="none" />
+                </Campo>
+              </div>
+            </LinhaSwitch>
+            <LinhaSwitch rotulo="Dinheiro" dica="O cliente pode pedir troco." ligado={aceitaDinheiro} aoMudar={setAceitaDinheiro} />
+            <LinhaSwitch rotulo="Cartão" dica="Na entrega ou na retirada." ligado={aceitaCartao} aoMudar={setAceitaCartao} />
+          </Secao>
+        )}
+
+        <BarraSalvar>
+          {erro && (
+            <p className="erro" role="alert">
+              {erro}
+            </p>
+          )}
+          <Button bloco tamanho="lg" onClick={salvar} carregando={salvando}>
+            Salvar dados da loja
+          </Button>
+        </BarraSalvar>
+      </CamposComBarra>
 
       <Secao aria-labelledby="sec-conta" style={{ marginTop: 28 }}>
         <h2 id="sec-conta">Seu acesso</h2>
