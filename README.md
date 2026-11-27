@@ -132,13 +132,17 @@ npm run dev                 # abre o site em http://localhost:3000
    npm run seed:fotos
    ```
 6. **Configure o login** em **Authentication**:
-   - **Sign In / Providers → Email:** deixe ligado. Em **User Signups**, **desligue**
+   - **Sign In / Providers:** deixe o Email ligado e, em **User Signups**, **desligue**
      *"Allow new users to sign up"*, para que só você consiga entrar.
-   - **URL Configuration:** em *Site URL*, coloque `https://seucatalogofacil.com.br`. Em
-     *Redirect URLs*, adicione `https://seucatalogofacil.com.br/**`.
-   - **Emails → Magic Link:** troque o assunto para `Seu link de acesso ao controle` e o
-     conteúdo pelo do arquivo [`supabase/templates/link-magico.html`](supabase/templates/link-magico.html).
-     Assim o link funciona mesmo se você pedir no computador e abrir no celular.
+   - **URL Configuration:** em *Site URL*, coloque o endereço do site (ex.: `https://seucatalogofacil.com.br`).
+     Em *Redirect URLs*, adicione o mesmo endereço seguido de `/**` (ex.: `https://seucatalogofacil.com.br/**`).
+   - **Não precisa mexer no modelo de e-mail.** O login usa o e-mail padrão do Supabase, e o link
+     funciona em qualquer aparelho (pode pedir no computador e abrir no celular).
+   - O e-mail padrão do Supabase **só entrega para membros da sua equipe no Supabase** e tem limite de
+     poucos envios por hora. Por isso, o administrador deve usar o mesmo e-mail da conta do Supabase.
+     Se um dia quiser outros e-mails, configure um SMTP próprio em **Emails → SMTP Settings** (ex.: Gmail
+     com senha de app ou Resend). Aí dá para usar o modelo em português de
+     [`supabase/templates/link-magico.html`](supabase/templates/link-magico.html).
 7. Cadastre-se como administrador:
    ```bash
    npm run admin -- seu@email.com
@@ -346,8 +350,8 @@ Até **60 segundos** (ou na hora, com o webhook da seção 6). Ligar ou desligar
 | Erro ao salvar a categoria do item | O nome em `itens.categoria` precisa ser **idêntico** ao da tabela `categorias`, da mesma loja. |
 | Algo errado e escondido | Abra o `/controle`: a seção **"Problemas nos dados"** mostra o que está errado, em qual tabela e item. |
 | Foto não aparece | Confira o nome em `foto` (ex.: `x-bacon.webp`) e se o arquivo está na pasta da loja no Storage (bucket `cardapios`). |
-| Link de login não chega | Veja o spam. O e-mail padrão do Supabase tem limite de poucos envios por hora: espere alguns minutos. |
-| "O link expirou ou já foi usado" | Peça um novo em `/entrar`. Cada link vale 1 hora e funciona uma vez só. |
+| Link de login não chega | Veja o spam. O e-mail padrão do Supabase tem limite de poucos envios por hora (espere alguns minutos) e só entrega para o e-mail da sua conta do Supabase. |
+| "Link inválido" | O link expirou ou já foi usado. Peça um novo em `/entrar`: cada link vale 1 hora e funciona uma vez só. |
 | Cor não muda | O formato precisa ser `#RRGGBB`. O banco corrige `e4572e` para `#E4572E` sozinho. |
 
 ---

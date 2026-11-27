@@ -5,7 +5,7 @@ import { useState } from 'react';
 import styled from 'styled-components';
 import { BotaoTema, Button } from '@/components/ui';
 import { Campo, Input } from '@/components/ui/antd';
-import { clienteNavegador } from '@/data/supabase/navegador';
+import { clienteLinkMagico } from '@/data/supabase/navegador';
 
 const Tela = styled.main`
   min-height: 100dvh;
@@ -54,9 +54,9 @@ export function FormularioEntrar({ erroLink }: { erroLink: boolean }) {
     }
     setEstado('enviando');
     setErro(null);
-    const { error } = await clienteNavegador().auth.signInWithOtp({
+    const { error } = await clienteLinkMagico().auth.signInWithOtp({
       email: email.trim(),
-      options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/auth/confirmar?next=/controle` },
+      options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/auth/concluir` },
     });
     if (error?.status === 429) {
       setEstado('inicio');
@@ -80,8 +80,8 @@ export function FormularioEntrar({ erroLink }: { erroLink: boolean }) {
             </span>
             <h1>Confira seu e-mail</h1>
             <p>
-              Se <strong>{email.trim()}</strong> tiver acesso ao controle, você vai receber um link para entrar. Ele vale por 1
-              hora.
+              Se <strong>{email.trim()}</strong> tiver acesso ao controle, você vai receber um link para entrar. Pode abrir
+              em qualquer aparelho. O link vale por 1 hora e só funciona uma vez.
             </p>
             <Button variante="secundario" onClick={() => setEstado('inicio')}>
               Usar outro e-mail
