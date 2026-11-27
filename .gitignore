@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# projeto
+!.env.example
+/qrcodes/
+/seed/fotos-originais/
+/test-results/
+/playwright-report/
+/tests/screenshots/
+/supabase/.temp/

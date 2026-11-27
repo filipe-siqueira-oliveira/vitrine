@@ -1,36 +1,427 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Seu Catálogo Fácil
 
-## Getting Started
+Cardápios e catálogos digitais para pequenos negócios que vendem pelo Instagram e WhatsApp.
+Cada loja ganha um link (ex.: `seucatalogofacil.com.br/chapa-do-tonho`). Lá, o cliente vê os
+itens, monta o pedido e envia tudo pronto e formatado para o WhatsApp da loja.
 
-First, run the development server:
+> **Resumo do dia a dia:** você edita tudo no **Table Editor do Supabase**, as mudanças aparecem
+> no site em **até 1 minuto**, e o controle de clientes e pagamentos fica em
+> **`/controle`**.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+---
+
+## Índice
+
+1. [Avisos importantes (leia primeiro)](#1-avisos-importantes-leia-primeiro)
+2. [Como as peças se encaixam](#2-como-as-peças-se-encaixam)
+3. [Rodar no seu computador](#3-rodar-no-seu-computador)
+4. [Criar o projeto no Supabase (nuvem)](#4-criar-o-projeto-no-supabase-nuvem)
+5. [Variáveis de ambiente](#5-variáveis-de-ambiente)
+6. [Subir na Vercel pela primeira vez](#6-subir-na-vercel-pela-primeira-vez)
+7. [Tarefas do dia a dia](#7-tarefas-do-dia-a-dia)
+8. [Resolvendo problemas](#8-resolvendo-problemas)
+9. [Comandos úteis](#9-comandos-úteis)
+10. [Organização do código](#10-organização-do-código)
+11. [Próximos passos (já preparados)](#11-próximos-passos-já-preparados)
+
+---
+
+## 1. Avisos importantes (leia primeiro)
+
+- **Deixe o repositório do GitHub PRIVADO.**
+- **Nunca envie o arquivo `.env.local` para o GitHub.** Ele já está no `.gitignore`. Se um dia ele
+  for enviado sem querer, troque as chaves no Supabase na mesma hora.
+- **A chave secreta do Supabase** (`sb_secret_...`, a antiga `service_role`) fica **só no seu
+  computador**, para os scripts. Ela **não** vai para a Vercel e **não** aparece no código do site.
+- **O plano gratuito da Vercel (Hobby) não permite uso comercial.** Quando começar a cobrar seus
+  clientes, passe para o plano **Pro**.
+- **O plano gratuito do Supabase pausa projetos sem nenhum acesso por 7 dias.** Com lojas recebendo
+  visitas isso não acontece, mas fique de olho no começo.
+
+---
+
+## 2. Como as peças se encaixam
+
+```
+Cliente no celular ──► seucatalogofacil.com.br/<loja>   (Vercel, página guardada em cache)
+                                  │  atualiza sozinha em até 60 s
+                                  ▼
+               Supabase: tabelas + fotos   (o público só enxerga lojas ativas)
+                                  ▲
+Você ──► Table Editor do Supabase (cardápios)
+Você ──► /controle (login por link no e-mail) ──► pagamentos, ativar/desativar
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+**Tabelas** (todas em português, no Table Editor):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Tabela | O que guarda | Pública? |
+|---|---|---|
+| `lojas` | perfil e configurações de cada cardápio (nome, cores, WhatsApp, modo, mensagens…) | sim, só lojas ativas |
+| `categorias` | categorias de cada loja (opcional) | sim |
+| `itens` | itens do cardápio (só o nome é obrigatório) | sim, só os visíveis |
+| `clientes` | **seu controle**: ativo, mensalidade, vencimento, responsável | **não** |
+| `pagamentos` | um registro por mensalidade recebida | **não** |
+| `painel_clientes` | situação de cada cliente no mês (só leitura) | **não** |
+| `administradores` | quem pode entrar no `/controle` | **não** |
+| `assinaturas`, `eventos_pagamento`, `membros_loja` | preparadas para o futuro (vazias) | **não** |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Duas regras deixam a edição fácil:
 
-## Learn More
+- Nas tabelas `categorias`, `itens`, `clientes` e `pagamentos`, a coluna **`loja`** guarda o
+  **endereço da loja** (ex.: `chapa-do-tonho`), e não um código estranho.
+- No item, a coluna **`categoria`** guarda o **nome** da categoria (ex.: `Smash burgers`).
+  Se você renomear uma loja ou categoria, tudo que depende dela acompanha sozinho.
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 3. Rodar no seu computador
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Isso é opcional para o dia a dia, mas útil para testar mudanças sem mexer no site de verdade.
 
-## Deploy on Vercel
+**Precisa ter instalado:** [Node.js 20 ou mais novo](https://nodejs.org) e
+[Docker Desktop](https://www.docker.com/products/docker-desktop/) (aberto).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm install                 # instala as dependências (só na primeira vez)
+npm run db:iniciar          # liga o Supabase local (a primeira vez demora: baixa ~2 GB)
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Crie o arquivo `.env.local` copiando o `.env.example` e preencha com os dados que o comando
+abaixo mostra (`API_URL`, `PUBLISHABLE_KEY` e `SECRET_KEY`):
+
+```bash
+npx supabase status
+```
+
+Depois:
+
+```bash
+npm run db:resetar          # cria as tabelas + as 3 lojas de demonstração + fotos
+npm run dev                 # abre o site em http://localhost:3000
+```
+
+- Lojas de demonstração: `http://localhost:3000/chapa-do-tonho`, `/ponto-de-acucar` e `/bolos-da-marieta`
+- Table Editor local: `http://127.0.0.1:54323`
+- Para entrar no controle local: rode `npm run admin -- seu@email.com`, abra
+  `http://localhost:3000/entrar` e pegue o link na "caixa de e-mails de teste":
+  `http://127.0.0.1:54324` (no computador os e-mails não são enviados de verdade).
+
+---
+
+## 4. Criar o projeto no Supabase (nuvem)
+
+1. Crie uma conta em [supabase.com](https://supabase.com) e clique em **New project**.
+   - **Region:** South America (São Paulo).
+   - Anote a **senha do banco** num lugar seguro.
+2. No seu computador, conecte a pasta do projeto ao Supabase:
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref SEU_PROJECT_REF
+   ```
+   O *project ref* é o código que aparece no endereço do painel:
+   `supabase.com/dashboard/project/`**`abcdxyz...`**.
+3. Crie as tabelas, regras de segurança, o bucket de fotos **e** as lojas de demonstração:
+   ```bash
+   npx supabase db push --remote --include-seed
+   ```
+   (Sem `--include-seed`, cria só a estrutura, sem as lojas de demonstração.)
+4. Em **Project Settings → API Keys**, copie a **Publishable key** e a **Secret key**, e coloque
+   no seu `.env.local` junto com a URL do projeto (veja a [seção 5](#5-variáveis-de-ambiente)).
+5. Envie as fotos das lojas de demonstração:
+   ```bash
+   npm run seed:fotos
+   ```
+6. **Configure o login** em **Authentication**:
+   - **Sign In / Providers → Email:** deixe ligado. Em **User Signups**, **desligue**
+     *"Allow new users to sign up"*, para que só você consiga entrar.
+   - **URL Configuration:** em *Site URL*, coloque `https://seucatalogofacil.com.br`. Em
+     *Redirect URLs*, adicione `https://seucatalogofacil.com.br/**`.
+   - **Emails → Magic Link:** troque o assunto para `Seu link de acesso ao controle` e o
+     conteúdo pelo do arquivo [`supabase/templates/link-magico.html`](supabase/templates/link-magico.html).
+     Assim o link funciona mesmo se você pedir no computador e abrir no celular.
+7. Cadastre-se como administrador:
+   ```bash
+   npm run admin -- seu@email.com
+   ```
+
+> **Recriar o banco do zero:** é só repetir o passo 3 num projeto novo. As *migrations* (pasta
+> `supabase/migrations`) descrevem tudo: tabelas, regras de segurança, índices e bucket de fotos.
+
+---
+
+## 5. Variáveis de ambiente
+
+| Variável | Para quê | Onde colocar | Secreta? |
+|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | endereço do projeto Supabase | `.env.local` **e** Vercel | não |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | chave pública (`sb_publishable_...`) | `.env.local` **e** Vercel | não |
+| `NEXT_PUBLIC_SITE_URL` | `https://seucatalogofacil.com.br` (sem `/` no final) | `.env.local` **e** Vercel | não |
+| `REVALIDATE_SECRET` | senha da atualização na hora (invente um texto longo) | `.env.local` **e** Vercel | **sim** |
+| `PROVEDOR_PAGAMENTO` | `manual` (por enquanto) | Vercel (opcional) | não |
+| `SUPABASE_SECRET_KEY` | chave secreta (`sb_secret_...`), usada **só pelos scripts** | **só** no `.env.local` | **SIM** |
+
+---
+
+## 6. Subir na Vercel pela primeira vez
+
+1. **GitHub:** crie um repositório **privado** e envie o projeto:
+   ```bash
+   git add -A
+   git commit -m "Primeira versão"
+   git remote add origin https://github.com/SEU-USUARIO/seucatalogofacil.git
+   git push -u origin main
+   ```
+2. **Vercel:** em [vercel.com](https://vercel.com), clique em **Add New → Project**, escolha o
+   repositório e, antes do primeiro deploy, abra **Environment Variables** e adicione as variáveis
+   marcadas com "Vercel" na tabela acima. **Não adicione a `SUPABASE_SECRET_KEY`.**
+3. Clique em **Deploy**. Em ~1 minuto o site está no ar num endereço `*.vercel.app`.
+4. **Domínio:** em **Settings → Domains**, adicione `seucatalogofacil.com.br` e siga as instruções
+   de DNS no site onde você comprou o domínio (Registro.br etc.).
+5. Pronto: **a cada `git push`, a Vercel publica sozinha a nova versão.**
+
+### Atualização na hora (opcional)
+
+Por padrão, cada cardápio se atualiza sozinho em até 60 segundos. Se quiser que a mudança apareça
+**na hora**, no Supabase vá em **Database → Webhooks → Create a new hook** e crie um para cada tabela
+(`lojas`, `categorias`, `itens`, `clientes`):
+
+- **Events:** Insert, Update e Delete
+- **Type:** HTTP Request, **Method:** POST
+- **URL:** `https://seucatalogofacil.com.br/api/revalidar`
+- **HTTP Headers:** `x-segredo` = o valor de `REVALIDATE_SECRET`
+
+Para atualizar uma loja manualmente, abra no navegador:
+`https://seucatalogofacil.com.br/api/revalidar?loja=NOME-DA-LOJA&segredo=SEU_REVALIDATE_SECRET`
+
+---
+
+## 7. Tarefas do dia a dia
+
+> No Supabase, o **Table Editor** fica no menu da esquerda (ícone de tabela). Clique na tabela,
+> dê dois cliques numa célula para editar e pressione Enter para salvar. Para criar uma linha,
+> use **Insert → Insert row**.
+
+### Cadastrar uma loja nova
+
+```bash
+npm run nova-loja
+```
+
+O script faz algumas perguntas (só o **nome** e o **WhatsApp** são obrigatórios). Ele cria a loja,
+cria o registro dela no controle de clientes e mostra o link. Depois:
+
+1. **Categorias (opcional):** na tabela `categorias`, crie uma linha por categoria com
+   `loja` = endereço da loja, `nome` e `ordem` (1, 2, 3…). Sem categorias, o cardápio vira uma lista única.
+2. **Itens:** na tabela `itens`, uma linha por item: `loja`, `nome` e, se quiser, `categoria`
+   (nome exato), `preco`, `descricao` e `ordem`.
+3. **Fotos e logo:** veja abaixo.
+4. **QR code:** `npm run qrcode -- endereco-da-loja`.
+
+Também dá para criar direto no Table Editor, inserindo uma linha em `lojas`. O registro em
+`clientes` é criado sozinho.
+
+### Trocar um preço
+
+Tabela `itens` → encontre o item (use o **Filter** por `loja`) → edite a coluna `preco`.
+Use ponto para os centavos: `24.90`. **Preço vazio** = aparece "Sob consulta" e, no pedido,
+"a combinar".
+
+### Colocar fotos (e o logo)
+
+1. Junte as fotos numa pasta. Dica: **dê a cada foto o nome do item**, por exemplo `X-Bacon.jpg`.
+   Para o logo, use o nome `logo.jpg` (ou `.png`).
+2. Rode:
+   ```bash
+   npm run fotos -- endereco-da-loja ~/Downloads/fotos-da-loja
+   ```
+3. O script reduz cada foto para ~800 px e 100–200 KB, envia para a pasta da loja no Storage e
+   **liga a foto ao item de mesmo nome** sozinho. Se não achar o item, ele mostra o nome do arquivo
+   para você colar na coluna `foto`.
+
+**Para trocar uma foto,** envie com um **nome novo** (ex.: `X-Bacon 2.jpg`). Fotos com o mesmo nome
+podem continuar aparecendo antigas por algumas horas, por causa do cache.
+
+A coluna `foto` (e `logo`) aceita só o nome do arquivo (`x-bacon.webp`) ou um link completo
+(`https://...`). Item sem foto fica bonito do mesmo jeito.
+
+### Marcar promoção
+
+Tabela `itens` → marque `promocao` e preencha `preco_promocional`. O item aparece nos **cupons de
+promoção** no topo, com o preço antigo riscado. Se o item não tiver `preco`, aparece só o promocional.
+Para encerrar, desmarque `promocao`.
+
+### Esgotado / esconder um item
+
+- `disponivel` desmarcado → aparece como **Esgotado** e não pode ser pedido.
+- `visivel` desmarcado → **some** do cardápio, sem apagar.
+
+### Mudar as mensagens do WhatsApp
+
+Tabela `lojas`, colunas abaixo. **Coluna vazia = usa a mensagem padrão** (definida em
+[`src/lib/whatsapp/mensagens-padrao.ts`](src/lib/whatsapp/mensagens-padrao.ts)).
+
+| Coluna | Quando é usada | Variáveis |
+|---|---|---|
+| `msg_item` | modo direto, ao tocar num item | `{loja}` `{item}` `{preco}` `{categoria}` |
+| `msg_pedido_inicio` | primeira linha do pedido | `{loja}` `{cliente}` |
+| `msg_pedido_fim` | última linha do pedido | `{loja}` `{cliente}` |
+| `msg_contato` | botão de WhatsApp geral | `{loja}` |
+
+**Truque dos colchetes:** o que estiver entre `[ ]` só aparece se a variável de dentro tiver valor.
+Por exemplo, `Tenho interesse em: {item}[ - {preco}]` vira
+`Tenho interesse em: Bolo - R$ 120,00`, ou só `Tenho interesse em: Bolo` quando não há preço.
+
+### Trocar o modo de pedido
+
+Tabela `lojas` → coluna `modo_pedido`:
+
+- `carrinho`: o cliente monta o pedido, preenche um formulário curto e envia tudo formatado.
+- `direto`: cada item abre o WhatsApp com uma mensagem sobre aquele item. É bom para lojas "sob
+  consulta".
+
+No modo carrinho, ajuste também `aceita_entrega`, `aceita_retirada`, `taxa_entrega` (vazio = "a
+combinar"), `aceita_pix`, `aceita_dinheiro`, `aceita_cartao`, `chave_pix` e `pede_data` (o campo
+"data desejada", bom para encomendas).
+
+### Trocar as cores
+
+Tabela `lojas` → `cor_principal` (faixa do topo) e `cor_destaque` (botões, cupons, barra do pedido;
+vazio = usa a principal). Formato `#RRGGBB`, por exemplo `#E4572E`. O site calcula sozinho os
+temas claro e escuro e garante que o texto fique legível sobre qualquer cor.
+
+### Ativar ou desativar um cliente
+
+- **Pelo `/controle`:** use a chave **"Cardápio no ar"** no cartão do cliente. A mudança vale na hora.
+- **Pelo Table Editor:** tabela `clientes` → coluna `ativo`.
+
+Loja desativada mostra uma página neutra, **"Cardápio indisponível no momento"**, sem dizer o motivo.
+
+### Registrar um pagamento
+
+- **Pelo `/controle`:** botão **Registrar pagamento** no cartão do cliente. Já vem preenchido com a
+  mensalidade, a data de hoje e o mês certo.
+- **Pelo Table Editor:** tabela `pagamentos` → nova linha com `loja` e `mes_referencia` (qualquer dia
+  do mês). Valor vazio = usa a mensalidade.
+
+**Como a situação é calculada:** fica **em dia** quem tem pagamento no mês atual. **Vence logo**
+quer dizer que vence em até 5 dias. **Atrasado** quer dizer que o vencimento já passou. O botão
+**Cobrar** abre o WhatsApp do responsável com um lembrete educado já escrito. Errou um pagamento?
+Apague a linha na tabela `pagamentos`.
+
+### Gerar QR code para o balcão
+
+```bash
+npm run qrcode -- endereco-da-loja      # uma loja
+npm run qrcode -- --todas               # todas
+```
+
+Os arquivos vão para a pasta `qrcodes/`: o QR puro e uma **placa pronta para imprimir** (tamanho A6),
+com o nome da loja.
+
+### Fazer deploy (publicar mudanças no código)
+
+Mudanças no **cardápio** (Table Editor) **não precisam de deploy**. Para mudanças no **código**:
+
+```bash
+git add -A
+git commit -m "Descreva a mudança"
+git push
+```
+
+A Vercel publica sozinha em ~1 minuto. Se precisar mudar o banco (nova migration), rode também
+`npm run db:enviar`.
+
+### Quanto tempo leva para aparecer?
+
+Até **60 segundos** (ou na hora, com o webhook da seção 6). Ligar ou desligar uma loja pelo
+`/controle` vale na hora.
+
+---
+
+## 8. Resolvendo problemas
+
+| Problema | O que verificar |
+|---|---|
+| Item não aparece | `visivel` marcado? A loja está ativa (`clientes.ativo`)? Esperou 1 minuto? |
+| Erro ao salvar a categoria do item | O nome em `itens.categoria` precisa ser **idêntico** ao da tabela `categorias`, da mesma loja. |
+| Algo errado e escondido | Abra o `/controle`: a seção **"Problemas nos dados"** mostra o que está errado, em qual tabela e item. |
+| Foto não aparece | Confira o nome em `foto` (ex.: `x-bacon.webp`) e se o arquivo está na pasta da loja no Storage (bucket `cardapios`). |
+| Link de login não chega | Veja o spam. O e-mail padrão do Supabase tem limite de poucos envios por hora: espere alguns minutos. |
+| "O link expirou ou já foi usado" | Peça um novo em `/entrar`. Cada link vale 1 hora e funciona uma vez só. |
+| Cor não muda | O formato precisa ser `#RRGGBB`. O banco corrige `e4572e` para `#E4572E` sozinho. |
+
+---
+
+## 9. Comandos úteis
+
+| Comando | O que faz |
+|---|---|
+| `npm run dev` | site no seu computador (http://localhost:3000) |
+| `npm run nova-loja` | cria uma loja com valores padrão + registro no controle |
+| `npm run fotos -- <loja> <pasta>` | otimiza e envia fotos, ligando aos itens |
+| `npm run qrcode -- <loja>` / `-- --todas` | gera QR code e placa para imprimir |
+| `npm run admin -- <email>` | dá acesso ao `/controle` |
+| `npm run seed:fotos` | envia as fotos das lojas de demonstração |
+| `npm run db:iniciar` / `db:parar` | liga/desliga o Supabase local |
+| `npm run db:resetar` | recria o banco local do zero (com demonstração) |
+| `npm run db:enviar` | aplica migrations novas no Supabase da nuvem |
+| `npm run db:tipos` / `db:tipos:nuvem` | regenera os tipos TypeScript a partir do banco |
+| `npm test` | testes de lógica (preços, mensagens, contraste de cores) |
+| `npm run test:seguranca` | testa as regras de segurança (use com o Supabase **local**) |
+| `npm run test:telas` | tira screenshots em várias larguras e nos dois temas |
+| `npm run lint` / `npm run typecheck` | verifica o código |
+
+---
+
+## 10. Organização do código
+
+```
+supabase/
+  migrations/        banco versionado: tabelas, segurança (RLS), painel, Storage
+  seed.sql           as 3 lojas de demonstração
+  templates/         e-mail do link mágico
+scripts/             fotos, QR code, nova loja, administrador, fotos da demonstração
+seed/fotos/          fotos e logos fictícios da demonstração (créditos em CREDITOS.md)
+src/
+  app/               páginas e rotas (loja, controle, login, APIs)
+  components/
+    ui/              componentes base. É o ÚNICO lugar que importa o antd.
+    cardapio/        topo, cupons, categorias, itens, detalhe do item
+    pedido/          barra, comanda, finalização
+    controle/        painel de clientes e pagamentos
+  theme/             cores (montarTema), tokens, claro/escuro, integração antd + styled-components
+  state/pedido/      estado do pedido (salvo no navegador, por loja)
+  data/              conexões com o Supabase, validação (zod) e repositórios
+  domain/            regras: cardápio, cálculo do pedido
+  lib/               formatação de preço/datas, mensagens do WhatsApp, fotos
+  pagamentos/        contrato do provedor de cobrança (Asaas/Mercado Pago, futuro)
+  types/database.ts  tipos gerados a partir do banco
+tests/               testes de lógica, de segurança e screenshots
+```
+
+Algumas escolhas técnicas:
+
+- **Sem antd direto nas páginas:** uma regra de lint bloqueia qualquer import de `antd` fora de
+  `src/components/ui`.
+- **Página leve no 4G:** a primeira tela usa só componentes leves. O antd (detalhe do item e
+  janela do pedido) é baixado em segundo plano depois que a página carrega.
+- **Tema sem "piscar":** um script minúsculo aplica o tema salvo (ou o do celular) antes de a
+  página aparecer. As cores viram variáveis CSS calculadas de uma única fonte (`src/theme/montarTema.ts`),
+  que alimenta tanto o styled-components quanto o antd.
+- **Cache:** a página de cada loja é gerada no primeiro acesso e guardada. Ela é refeita no máximo a
+  cada 60 s (`revalidate = 60` em `src/app/[slug]/page.tsx`).
+
+---
+
+## 11. Próximos passos (já preparados)
+
+- **Painel para cada lojista:** a tabela `membros_loja` e a função `pode_editar_loja()` já existem.
+  As regras de segurança já deixam cada lojista editar só a própria loja: falta só criar as telas.
+- **Cobrança automática (Asaas ou Mercado Pago):** veja [`src/pagamentos/README.md`](src/pagamentos/README.md).
+  O contrato do provedor, a rota de webhook e as tabelas já existem. A decisão de "loja no ar" fica
+  num só lugar, a função `loja_esta_ativa()` do banco.
+
+---
+
+Fotos de demonstração: Unsplash (Licença Unsplash), créditos em `seed/fotos/CREDITOS.md`.
+Logos e nomes das lojas de demonstração são fictícios.
