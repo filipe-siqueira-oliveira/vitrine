@@ -65,6 +65,21 @@ const AvisoPrevia = styled.p<{ $calmo: boolean }>`
   strong { font-weight: 700; }
 `;
 
+/** Fim da lista nas prévias: deixa claro que é só uma amostra do cardápio. */
+const NotaPrevia = styled.p`
+  margin-top: 32px;
+  padding: 16px 18px;
+  border-radius: ${({ theme }) => theme.raio.medio};
+  border: 1.5px dashed ${({ theme }) => theme.cor.bordaForte};
+  text-align: center;
+  font-size: ${({ theme }) => theme.texto.sm};
+  line-height: 1.5;
+  color: ${({ theme }) => theme.cor.textoSuave};
+  text-wrap: balance;
+
+  strong { color: ${({ theme }) => theme.cor.texto}; }
+`;
+
 const Pagina = styled.div<{ $estreita: boolean; $previa: boolean }>`
   --largura-pagina: ${({ $estreita }) => ($estreita ? '820px' : '1140px')};
   ${({ $previa }) => $previa && '--recuo-topo: 0px;'}
@@ -122,6 +137,12 @@ function Estrutura() {
         <Grade $comLateral={carrinho} $comNav={comNav}>
           <main>
             <ListaCardapio secoes={cardapio.secoes} semPainelLateral={!carrinho} />
+            {loja.demonstracao && (
+              <NotaPrevia>
+                <strong>Esta prévia mostra só uma parte do cardápio.</strong> A versão completa entra no ar quando a loja
+                ativar.
+              </NotaPrevia>
+            )}
           </main>
           {carrinho && <PainelPedido linkContato={linkContato} />}
         </Grade>

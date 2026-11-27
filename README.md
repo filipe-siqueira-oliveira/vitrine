@@ -236,7 +236,12 @@ normalmente e marque `demonstracao` = **true** na tabela `lojas`. Enquanto estiv
   a equipe da loja não preparar um pedido de teste por engano;
 - a loja **não aparece no /controle** (ainda não é cliente, não entra na cobrança).
 
-**Fechou negócio?** Mude `demonstracao` para **false** e, na tabela `clientes`, ajuste
+**Mostre só uma amostra.** Para a loja não usar a prévia de graça, deixe visíveis só uns 10 a 15
+itens (as promoções e um ou dois por categoria) e desligue `visivel` nos outros. Itens escondidos não
+aparecem para ninguém, e o fim da página avisa que a prévia mostra só parte do cardápio. Além disso,
+toda mensagem chega marcada como teste, então ela não serve como cardápio oficial.
+
+**Fechou negócio?** Ligue `visivel` de novo nos itens escondidos, mude `demonstracao` para **false** e, na tabela `clientes`, ajuste
 `data_inicio` para o dia em que ele começou a pagar (e preencha `responsavel`).
 **Não quis?** Apague a loja na tabela `lojas` (categorias, itens e o registro em `clientes` vão
 junto) e apague a pasta dela em **Storage → cardapios**. Não deixe a marca de outra pessoa no ar
