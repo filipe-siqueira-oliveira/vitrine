@@ -90,6 +90,10 @@ export function FormularioEntrar({ erroLink, destino }: Props) {
       options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/auth/concluir` },
     });
     setEnviando(false);
+    if (error?.code === 'over_email_send_rate_limit') {
+      // O e-mail gratuito do Supabase manda poucos e-mails por hora para o projeto inteiro.
+      return setErro('O envio de e-mails chegou ao limite por agora. Espere alguns minutos (pode levar até 1 hora) ou entre com senha.');
+    }
     if (error?.status === 429) return setErro('Muitas tentativas seguidas. Espere um minuto e tente de novo.');
     // Por segurança, a mesma mensagem aparece mesmo se o e-mail não tiver acesso.
     setModo('link-enviado');
@@ -168,6 +172,7 @@ export function FormularioEntrar({ erroLink, destino }: Props) {
             </span>
             <h1>Entrar com link</h1>
             <p>Digite seu e-mail e enviaremos um link de acesso. Não precisa de senha.</p>
+            <p className="nota">O link por e-mail é para o administrador. Lojistas entram com a senha que receberam.</p>
             {erro && (
               <p className="erro" role="alert">
                 {erro}
