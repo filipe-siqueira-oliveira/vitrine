@@ -11,6 +11,7 @@ import type { Item } from '@/domain/tipos';
 import { formatarPreco } from '@/lib/formatar';
 import { estiloTitulo } from '@/theme/tipografia';
 import { useAcoesItem } from './acoesItem';
+import { anotarProporcao } from './proporcaoFoto';
 import { Container } from './Container';
 import { Trilho } from './Trilho';
 
@@ -175,6 +176,7 @@ function Conteudo({ item, direto, primeiro }: { item: Item; direto: boolean; pri
             sizes="(min-width: 768px) 280px, 78vw"
             preload={primeiro}
             loading={primeiro ? 'eager' : undefined}
+            onLoad={(e) => item.fotoUrl && anotarProporcao(item.fotoUrl, e)}
           />
         </Imagem>
       )}

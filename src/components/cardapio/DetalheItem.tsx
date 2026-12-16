@@ -1,6 +1,6 @@
 'use client';
 /** Detalhe do item: foto maior, descrição, opções, quantidade, observação e "Adicionar ao pedido". */
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { estiloTitulo } from '@/theme/tipografia';
 import styled from 'styled-components';
 import { Button, Foto, Stepper, mostrarAviso } from '@/components/ui';
@@ -11,13 +11,26 @@ import { formatarPreco } from '@/lib/formatar';
 import { useCardapio } from '@/state/pedido/ContextoPedido';
 import { useInterface } from '@/state/pedido/interface';
 import { Preco } from './Preco';
+import { PROPORCAO_PADRAO, anotarProporcao, limitarProporcao, proporcaoConhecida } from './proporcaoFoto';
 
+/**
+ * A foto aparece INTEIRA, no formato dela (em pé fica mais alta), até um limite de altura.
+ * Se passar do limite, as laterais mostram a própria foto desfocada em vez de faixas vazias.
+ */
 const Imagem = styled.div`
   position: relative;
-  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  /* largura fixa: se a altura bater no limite, a foto centraliza e as laterais ficam desfocadas */
+  width: 100%;
+  aspect-ratio: var(--proporcao, ${PROPORCAO_PADRAO});
+  max-height: 62dvh;
   background: ${({ theme }) => theme.cor.superficieAfundada};
-  img { object-fit: cover; }
+  ${({ theme }) => theme.mq.tablet} { max-height: min(56vh, 520px); }
+
+  img { object-fit: contain; }
+  img.fundo { object-fit: cover; filter: blur(24px) saturate(1.1); transform: scale(1.15); opacity: 0.55; }
   &[data-esgotado='true'] img { filter: grayscale(1); opacity: 0.6; }
+  &[data-esgotado='true'] img.fundo { filter: blur(24px) grayscale(1); opacity: 0.3; }
 `;
 
 const Corpo = styled.div<{ $semFoto: boolean }>`
@@ -69,6 +82,7 @@ function JanelaItem({ item, aberto, aoFechar }: { item: Item; aberto: boolean; a
   const [quantidade, setQuantidade] = useState(1);
   const [observacao, setObservacao] = useState('');
   const [escolhas, setEscolhas] = useState(() => escolhasIniciais(item.opcoes));
+  const [proporcao, setProporcao] = useState(() => (item.fotoUrl && proporcaoConhecida(item.fotoUrl)) || PROPORCAO_PADRAO);
   const unitario = precoComEscolhas(item, escolhas);
   const total = unitario === null ? null : unitario * quantidade;
 
@@ -98,8 +112,21 @@ function JanelaItem({ item, aberto, aoFechar }: { item: Item; aberto: boolean; a
   return (
     <Sheet aberto={aberto} aoFechar={aoFechar} rotulo={item.nome} rodape={rodape}>
       {item.fotoUrl && (
-        <Imagem data-esgotado={!item.disponivel || undefined}>
-          <Foto src={item.fotoUrl} alt={item.nome} fill sizes="(min-width: 768px) 520px, 100vw" />
+        <Imagem
+          data-esgotado={!item.disponivel || undefined}
+          style={{ '--proporcao': limitarProporcao(proporcao) } as CSSProperties}
+        >
+          <Foto className="fundo" src={item.fotoUrl} alt="" aria-hidden fill sizes="(min-width: 768px) 520px, 100vw" />
+          <Foto
+            src={item.fotoUrl}
+            alt={item.nome}
+            fill
+            sizes="(min-width: 768px) 520px, 100vw"
+            onLoad={(e) => {
+              const medida = item.fotoUrl && anotarProporcao(item.fotoUrl, e);
+              if (medida) setProporcao(medida);
+            }}
+          />
         </Imagem>
       )}
       <Corpo $semFoto={!item.fotoUrl}>
@@ -108,20 +135,25 @@ function JanelaItem({ item, aberto, aoFechar }: { item: Item; aberto: boolean; a
         {item.descricao && <p className="descricao">{item.descricao}</p>}
         {item.disponivel ? (
           <>
-            {item.opcoes.map((grupo, i) => (
-              <Escolha
-                key={grupo.titulo}
-                nome={`opcao-${i}`}
-                rotulo={grupo.titulo}
-                opcoes={grupo.escolhas.map((e) => ({
-                  valor: e.nome,
-                  titulo: e.nome,
-                  descricao: e.acrescimo > 0 && item.preco !== null ? `+ ${formatarPreco(e.acrescimo)}` : undefined,
-                }))}
-                valor={escolhas[i] ?? null}
-                aoMudar={(nome) => escolher(i, nome)}
-              />
-            ))}
+            {item.opcoes.map((grupo, i) => {
+              // Se alguma escolha do grupo custa a mais, TODAS mostram o valor (inclusive "+ R$ 0,00"),
+              // para ficar claro que é uma OU outra, e não um adicional.
+              const mostraValor = item.preco !== null && grupo.escolhas.some((e) => e.acrescimo > 0);
+              return (
+                <Escolha
+                  key={grupo.titulo}
+                  nome={`opcao-${i}`}
+                  rotulo={grupo.titulo}
+                  opcoes={grupo.escolhas.map((e) => ({
+                    valor: e.nome,
+                    titulo: e.nome,
+                    descricao: mostraValor ? `+ ${formatarPreco(e.acrescimo)}` : undefined,
+                  }))}
+                  valor={escolhas[i] ?? null}
+                  aoMudar={(nome) => escolher(i, nome)}
+                />
+              );
+            })}
             <div className="quantidade">
               <span>Quantidade</span>
               <Stepper valor={quantidade} aoMudar={setQuantidade} />
@@ -131,7 +163,7 @@ function JanelaItem({ item, aberto, aoFechar }: { item: Item; aberto: boolean; a
                 id="observacao-item"
                 value={observacao}
                 onChange={(e) => setObservacao(e.target.value)}
-                placeholder="Ex.: sem cebola, bem passado"
+                placeholder="Ex.: um detalhe ou pedido especial"
                 maxLength={140}
                 autoSize={{ minRows: 1, maxRows: 4 }}
               />

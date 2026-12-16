@@ -12,6 +12,7 @@ import type { Item } from '@/domain/tipos';
 import { formatarPreco } from '@/lib/formatar';
 import { estiloTitulo } from '@/theme/tipografia';
 import { useAcoesItem } from './acoesItem';
+import { anotarProporcao } from './proporcaoFoto';
 import { Container } from './Container';
 import { Trilho } from './Trilho';
 
@@ -197,7 +198,7 @@ function ConteudoCupom({ item, direto, primeiro }: { item: Item; direto: boolean
       <Topo>
         {pct && <Selo aria-label={`${pct}% de desconto`}>−{pct}%</Selo>}
         {item.fotoUrl ? (
-          <Foto src={item.fotoUrl} alt="" fill sizes="(min-width: 768px) 280px, 78vw" preload={primeiro} loading={primeiro ? "eager" : undefined} />
+          <Foto src={item.fotoUrl} alt="" fill sizes="(min-width: 768px) 280px, 78vw" preload={primeiro} loading={primeiro ? "eager" : undefined} onLoad={(e) => item.fotoUrl && anotarProporcao(item.fotoUrl, e)} />
         ) : (
           <div className="nome-grande">
             <span>{item.nome}</span>
