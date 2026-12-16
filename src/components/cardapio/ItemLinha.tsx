@@ -13,7 +13,6 @@ import { useEstilo } from '@/state/pedido/ContextoPedido';
 import { formatarPreco } from '@/lib/formatar';
 import { estiloTitulo } from '@/theme/tipografia';
 import { useAcoesItem } from './acoesItem';
-import { anotarProporcao } from './proporcaoFoto';
 import { Preco } from './Preco';
 
 const Linha = styled.article<{ $elegante: boolean }>`
@@ -272,7 +271,7 @@ export function ItemLinha({ item }: { item: Item }) {
 
       {item.fotoUrl && (
         <div className="foto">
-          <Foto src={item.fotoUrl} alt="" fill sizes="(min-width: 768px) 108px, 96px" onLoad={(e) => item.fotoUrl && anotarProporcao(item.fotoUrl, e)} />
+          <Foto src={item.fotoUrl} alt="" fill sizes="(min-width: 768px) 108px, 96px" />
         </div>
       )}
 

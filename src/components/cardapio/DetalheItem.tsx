@@ -1,36 +1,46 @@
 'use client';
 /** Detalhe do item: foto maior, descrição, opções, quantidade, observação e "Adicionar ao pedido". */
-import { useState, type CSSProperties } from 'react';
+import { Maximize2 } from 'lucide-react';
+import { useState } from 'react';
 import { estiloTitulo } from '@/theme/tipografia';
 import styled from 'styled-components';
 import { Button, Foto, Stepper, mostrarAviso } from '@/components/ui';
-import { Campo, Escolha, Sheet, TextArea } from '@/components/ui/antd';
+import { Campo, Escolha, Sheet, TextArea, VerFoto } from '@/components/ui/antd';
 import { escolhasIniciais, precoComEscolhas } from '@/domain/opcoes';
 import type { Item } from '@/domain/tipos';
 import { formatarPreco } from '@/lib/formatar';
 import { useCardapio } from '@/state/pedido/ContextoPedido';
 import { useInterface } from '@/state/pedido/interface';
 import { Preco } from './Preco';
-import { PROPORCAO_PADRAO, anotarProporcao, limitarProporcao, proporcaoConhecida } from './proporcaoFoto';
 
-/**
- * A foto aparece INTEIRA, no formato dela (em pé fica mais alta), até um limite de altura.
- * Se passar do limite, as laterais mostram a própria foto desfocada em vez de faixas vazias.
- */
-const Imagem = styled.div`
+/** Foto deitada (4:3), como sempre. Tocar nela abre a foto INTEIRA em tela cheia (`VerFoto`). */
+const Imagem = styled.button`
   position: relative;
-  overflow: hidden;
-  /* largura fixa: se a altura bater no limite, a foto centraliza e as laterais ficam desfocadas */
+  display: block;
   width: 100%;
-  aspect-ratio: var(--proporcao, ${PROPORCAO_PADRAO});
-  max-height: 62dvh;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 0;
   background: ${({ theme }) => theme.cor.superficieAfundada};
-  ${({ theme }) => theme.mq.tablet} { max-height: min(56vh, 520px); }
-
-  img { object-fit: contain; }
-  img.fundo { object-fit: cover; filter: blur(24px) saturate(1.1); transform: scale(1.15); opacity: 0.55; }
+  cursor: zoom-in;
+  &:focus-visible { outline-offset: -4px; }
+  img { object-fit: cover; }
   &[data-esgotado='true'] img { filter: grayscale(1); opacity: 0.6; }
-  &[data-esgotado='true'] img.fundo { filter: blur(24px) grayscale(1); opacity: 0.3; }
+
+  /* Ícone que avisa que dá para ampliar */
+  .ampliar {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.5);
+    color: #fff;
+    pointer-events: none;
+  }
 `;
 
 const Corpo = styled.div<{ $semFoto: boolean }>`
@@ -82,7 +92,7 @@ function JanelaItem({ item, aberto, aoFechar }: { item: Item; aberto: boolean; a
   const [quantidade, setQuantidade] = useState(1);
   const [observacao, setObservacao] = useState('');
   const [escolhas, setEscolhas] = useState(() => escolhasIniciais(item.opcoes));
-  const [proporcao, setProporcao] = useState(() => (item.fotoUrl && proporcaoConhecida(item.fotoUrl)) || PROPORCAO_PADRAO);
+  const [verFoto, setVerFoto] = useState(false);
   const unitario = precoComEscolhas(item, escolhas);
   const total = unitario === null ? null : unitario * quantidade;
 
@@ -112,22 +122,20 @@ function JanelaItem({ item, aberto, aoFechar }: { item: Item; aberto: boolean; a
   return (
     <Sheet aberto={aberto} aoFechar={aoFechar} rotulo={item.nome} rodape={rodape}>
       {item.fotoUrl && (
-        <Imagem
-          data-esgotado={!item.disponivel || undefined}
-          style={{ '--proporcao': limitarProporcao(proporcao) } as CSSProperties}
-        >
-          <Foto className="fundo" src={item.fotoUrl} alt="" aria-hidden fill sizes="(min-width: 768px) 520px, 100vw" />
-          <Foto
-            src={item.fotoUrl}
-            alt={item.nome}
-            fill
-            sizes="(min-width: 768px) 520px, 100vw"
-            onLoad={(e) => {
-              const medida = item.fotoUrl && anotarProporcao(item.fotoUrl, e);
-              if (medida) setProporcao(medida);
-            }}
-          />
-        </Imagem>
+        <>
+          <Imagem
+            type="button"
+            data-esgotado={!item.disponivel || undefined}
+            onClick={() => setVerFoto(true)}
+            aria-label={`Ver foto inteira: ${item.nome}`}
+          >
+            <Foto src={item.fotoUrl} alt="" fill sizes="(min-width: 768px) 520px, 100vw" />
+            <span className="ampliar" aria-hidden>
+              <Maximize2 size={18} />
+            </span>
+          </Imagem>
+          <VerFoto src={item.fotoUrl} alt={item.nome} aberto={verFoto} aoMudar={setVerFoto} />
+        </>
       )}
       <Corpo $semFoto={!item.fotoUrl}>
         <h2>{item.nome}</h2>

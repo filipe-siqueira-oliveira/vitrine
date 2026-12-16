@@ -7,11 +7,11 @@
 import { Plus } from 'lucide-react';
 import styled, { css } from 'styled-components';
 import { Foto, IconeWhatsApp } from '@/components/ui';
+import { percentualDesconto } from '@/domain/promocao';
 import type { Item } from '@/domain/tipos';
 import { formatarPreco } from '@/lib/formatar';
 import { estiloTitulo } from '@/theme/tipografia';
 import { useAcoesItem } from './acoesItem';
-import { anotarProporcao } from './proporcaoFoto';
 import { Container } from './Container';
 import { Trilho } from './Trilho';
 
@@ -153,9 +153,7 @@ const Texto = styled.div<{ $semFoto: boolean }>`
 `;
 
 function desconto(item: Item) {
-  if (!item.precoAnterior || item.preco === null) return null;
-  const pct = Math.round((1 - item.preco / item.precoAnterior) * 100);
-  return pct >= 1 ? pct : null;
+  return percentualDesconto(item.precoAnterior, item.preco);
 }
 
 function Conteudo({ item, direto, primeiro }: { item: Item; direto: boolean; primeiro?: boolean }) {
@@ -176,7 +174,6 @@ function Conteudo({ item, direto, primeiro }: { item: Item; direto: boolean; pri
             sizes="(min-width: 768px) 280px, 78vw"
             preload={primeiro}
             loading={primeiro ? 'eager' : undefined}
-            onLoad={(e) => item.fotoUrl && anotarProporcao(item.fotoUrl, e)}
           />
         </Imagem>
       )}

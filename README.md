@@ -303,11 +303,20 @@ podem continuar aparecendo antigas por algumas horas, por causa do cache.
 A coluna `foto` (e `logo`) aceita só o nome do arquivo (`x-bacon.webp`) ou um link completo
 (`https://...`). Item sem foto fica bonito do mesmo jeito.
 
+Na janela do item a foto aparece **deitada (4:3)**, cortando o que sobra em cima e embaixo. O cliente
+toca na foto para vê-la **inteira em tela cheia** (pinça para ampliar no celular). Por isso, numa
+foto em pé (ex.: uma cesta), deixe o produto **no meio** da foto: é o meio que aparece na janela.
+
 ### Marcar promoção
 
-Tabela `itens` → marque `promocao` e preencha `preco_promocional`. O item aparece nos **cupons de
-promoção** no topo, com o preço antigo riscado. Se o item não tiver `preco`, aparece só o promocional.
-Para encerrar, desmarque `promocao`.
+- **Pelo painel (o jeito fácil):** toque no item → ligue **Em promoção** → digite o **desconto em %**
+  (o preço da promoção se calcula sozinho) ou o **preço na promoção** (o % se calcula sozinho). Logo
+  abaixo aparece a **prévia** de como fica no cardápio: preço novo, preço antigo riscado e a etiqueta
+  "−10%".
+- **Pela tabela:** `itens` → marque `promocao` e preencha `preco_promocional`.
+
+O item aparece nos **cupons de promoção** no topo, com o preço antigo riscado. Se o item não tiver
+`preco`, aparece só o promocional. Para encerrar, desligue a promoção.
 
 ### Opções no item (ex.: suco ou espumante)
 
@@ -320,8 +329,9 @@ cliente escolhe **uma** em cada grupo. Uma escolha pode custar a mais (ex.: + R$
   **Adicionar grupo de opções**. Vale para você e para o lojista.
 - **No cardápio:** o item mostra **"a partir de"** quando alguma escolha custa mais. Ao tocar no
   item (ou no **+**), a janela mostra as escolhas, a primeira de cada grupo já vem marcada, e o
-  total atualiza na hora. No pedido e na mensagem do WhatsApp, as escolhas aparecem embaixo do
-  item, por exemplo `Bebida: Mini espumante · Panetone: Mini chocotone`.
+  total atualiza na hora. Num grupo em que alguma escolha custa a mais, todas mostram o valor
+  (inclusive "+ R$ 0,00"), para ficar claro que é uma **ou** outra. No pedido e na mensagem do
+  WhatsApp, as escolhas aparecem embaixo do item, por exemplo `Bebida: Mini espumante · Panetone: Mini chocotone`.
 - **No Table Editor:** coluna `opcoes` da tabela `itens`, em formato JSON (vazio = sem opções):
   `[{"titulo": "Bebida", "escolhas": [{"nome": "Suco de uva"}, {"nome": "Mini espumante", "acrescimo": 10}]}]`.
   Se o formato estiver errado, o item some do cardápio (para não vender com preço errado) e

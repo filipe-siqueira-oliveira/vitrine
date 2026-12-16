@@ -4,7 +4,7 @@
  * que aparece no /controle em "Problemas nos dados".
  */
 import { z } from 'zod';
-import { normalizarOpcoes } from '@/domain/opcoes';
+import { precosNoCardapio } from '@/domain/promocao';
 import type { Item, Loja } from '@/domain/tipos';
 import { urlDaFoto } from '@/lib/fotos';
 import { esquemaOpcoes } from './opcoes';
@@ -109,11 +109,12 @@ const esquemaItemCru = z.object({
  */
 export function esquemaItem(slugLoja: string) {
   return esquemaItemCru.transform((i): Item => {
-    const temPrecoPromocional = i.promocao && i.preco_promocional !== null;
-    const preco = temPrecoPromocional ? i.preco_promocional : i.preco;
-    const precoAnterior =
-      temPrecoPromocional && i.preco !== null && i.preco > (i.preco_promocional as number) ? i.preco : null;
-    const comOpcoes = normalizarOpcoes(preco, precoAnterior, i.opcoes);
+    const comOpcoes = precosNoCardapio({
+      preco: i.preco,
+      promocao: i.promocao,
+      precoPromocional: i.preco_promocional,
+      opcoes: i.opcoes,
+    });
     return {
       id: i.id,
       nome: i.nome,

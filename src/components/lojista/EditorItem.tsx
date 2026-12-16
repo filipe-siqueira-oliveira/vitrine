@@ -6,12 +6,14 @@ import { excluirItem, salvarItem } from '@/app/(painel)/minha-loja/acoes';
 import { Button, mostrarAviso } from '@/components/ui';
 import { Campo, Confirmacao, Input, Select, Sheet, TextArea } from '@/components/ui/antd';
 import type { CategoriaEditavel, ItemEditavel } from '@/data/repositorios/lojista';
-import { lerValor } from '@/lib/formatar';
+import { lerPercentual, percentualDesconto, precoComDesconto } from '@/domain/promocao';
+import { formatarPreco, lerValor } from '@/lib/formatar';
 import { urlDaFoto } from '@/lib/fotos';
 import { enviarImagem } from '@/lib/imagens/enviarFoto';
 import { CampoFoto, type MudancaFoto } from './CampoFoto';
 import { CorpoJanela, LinhaSwitch, precoParaCampo } from './comum';
 import { EditorOpcoes } from './EditorOpcoes';
+import { CamposPromocao, PreviaPromocao } from './PreviaPromocao';
 import { deEdicao, paraEdicao } from './opcoesEdicao';
 
 const SEM_CATEGORIA = '__sem__';
@@ -35,6 +37,10 @@ export function EditorItem({ loja, item, categorias, categoriaInicial = null, ao
   const [visivel, setVisivel] = useState(item?.visivel ?? true);
   const [promocao, setPromocao] = useState(item?.promocao ?? false);
   const [precoPromo, setPrecoPromo] = useState(precoParaCampo(item?.preco_promocional ?? null));
+  // Campo de % (ajuda a calcular o preço da promoção). Quem a lojista digitou por último "manda":
+  // se foi o %, mudar o preço normal recalcula a promoção; se foi o valor, recalcula o %.
+  const [desconto, setDesconto] = useState(() => String(percentualDesconto(item?.preco ?? null, item?.preco_promocional ?? null) ?? ''));
+  const [guiaPromo, setGuiaPromo] = useState<'percentual' | 'valor'>('valor');
   const [foto, setFoto] = useState<MudancaFoto>({ tipo: 'manter' });
   const [opcoesIniciais] = useState(() => paraEdicao(item?.opcoes ?? []));
   const [grupos, setGrupos] = useState(opcoesIniciais.grupos);
@@ -47,12 +53,47 @@ export function EditorItem({ loja, item, categorias, categoriaInicial = null, ao
   // Categoria que não existe mais na lista (ex.: apagada em outra aba) vira "sem categoria".
   const categoriaValida = categoria !== null && nomesCategorias.includes(categoria) ? categoria : null;
 
+  const valorNormal = lerValor(preco);
+  const valorPromocional = lerValor(precoPromo);
+  const erroPromo =
+    valorNormal !== null && valorPromocional !== null && valorPromocional >= valorNormal
+      ? `Precisa ser menor que o preço normal (${formatarPreco(valorNormal)}).`
+      : null;
+  const erroDesconto = desconto.trim() && lerPercentual(desconto) === null ? 'Use um número de 1 a 99.' : null;
+
+  const opcoesEditadas = deEdicao(grupos);
+  const opcoesPrevia = opcoesEditadas.ok ? opcoesEditadas.opcoes : [];
+
+  const textoDesconto = (normal: number | null, promo: number | null) => String(percentualDesconto(normal, promo) ?? '');
+
+  const mudarPreco = (texto: string) => {
+    setPreco(texto);
+    const normal = lerValor(texto);
+    const pct = lerPercentual(desconto);
+    if (guiaPromo === 'percentual' && pct !== null && normal !== null) setPrecoPromo(precoParaCampo(precoComDesconto(normal, pct)));
+    else setDesconto(textoDesconto(normal, lerValor(precoPromo)));
+  };
+
+  const mudarDesconto = (texto: string) => {
+    setDesconto(texto);
+    setGuiaPromo('percentual');
+    const pct = lerPercentual(texto);
+    if (pct !== null && valorNormal !== null) setPrecoPromo(precoParaCampo(precoComDesconto(valorNormal, pct)));
+  };
+
+  const mudarPrecoPromo = (texto: string) => {
+    setPrecoPromo(texto);
+    setGuiaPromo('valor');
+    setDesconto(textoDesconto(valorNormal, lerValor(texto)));
+  };
+
   const salvar = () => {
     const valorPreco = lerValor(preco);
     const valorPromo = lerValor(precoPromo);
     if (!nome.trim()) return setErro('Dê um nome ao item.');
     if (preco.trim() && valorPreco === null) return setErro('O preço não está certo. Use só números, ex: 24,90.');
     if (promocao && precoPromo.trim() && valorPromo === null) return setErro('O preço da promoção não está certo. Ex: 19,90.');
+    if (promocao && erroPromo) return setErro('O preço da promoção precisa ser menor que o preço normal.');
     const opcoes = deEdicao(grupos);
     if (!opcoes.ok) return setErro(opcoes.erro);
     setErro(null);
@@ -125,7 +166,7 @@ export function EditorItem({ loja, item, categorias, categoriaInicial = null, ao
           </Campo>
 
           <Campo rotulo="Preço" htmlFor="item-preco" opcional dica="Deixe vazio para mostrar “sob consulta”.">
-            <Input id="item-preco" inputMode="decimal" prefix="R$" value={preco} onChange={(e) => setPreco(e.target.value)} placeholder="0,00" />
+            <Input id="item-preco" inputMode="decimal" prefix="R$" value={preco} onChange={(e) => mudarPreco(e.target.value)} placeholder="0,00" />
           </Campo>
 
           <Campo rotulo="Descrição" htmlFor="item-descricao" opcional>
@@ -162,15 +203,35 @@ export function EditorItem({ loja, item, categorias, categoriaInicial = null, ao
             ligado={promocao}
             aoMudar={setPromocao}
           >
-            <div style={{ marginTop: 12 }}>
-              <Campo
-                rotulo="Preço na promoção"
-                htmlFor="item-promo"
-                dica={lerValor(preco) !== null ? 'O preço normal aparece riscado ao lado.' : undefined}
-              >
-                <Input id="item-promo" inputMode="decimal" prefix="R$" value={precoPromo} onChange={(e) => setPrecoPromo(e.target.value)} placeholder="0,00" />
+            <CamposPromocao $comPercentual={valorNormal !== null}>
+              {valorNormal !== null && (
+                <Campo rotulo="Desconto" htmlFor="item-desconto" erro={erroDesconto}>
+                  <Input
+                    id="item-desconto"
+                    inputMode="decimal"
+                    suffix="%"
+                    value={desconto}
+                    onChange={(e) => mudarDesconto(e.target.value)}
+                    placeholder="10"
+                    erro={!!erroDesconto}
+                  />
+                </Campo>
+              )}
+              <Campo rotulo="Preço na promoção" htmlFor="item-promo" erro={erroPromo}>
+                <Input
+                  id="item-promo"
+                  inputMode="decimal"
+                  prefix="R$"
+                  value={precoPromo}
+                  onChange={(e) => mudarPrecoPromo(e.target.value)}
+                  placeholder="0,00"
+                  erro={!!erroPromo}
+                />
               </Campo>
-            </div>
+            </CamposPromocao>
+            {!erroPromo && !erroDesconto && (
+              <PreviaPromocao normal={valorNormal} promocional={valorPromocional} opcoes={opcoesPrevia} />
+            )}
           </LinhaSwitch>
 
           <LinhaSwitch
