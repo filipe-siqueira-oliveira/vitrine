@@ -1,10 +1,11 @@
 'use client';
-/** Detalhe do item: foto maior, descrição, quantidade, observação e "Adicionar ao pedido". */
+/** Detalhe do item: foto maior, descrição, opções, quantidade, observação e "Adicionar ao pedido". */
 import { useState } from 'react';
 import { estiloTitulo } from '@/theme/tipografia';
 import styled from 'styled-components';
 import { Button, Foto, Stepper, mostrarAviso } from '@/components/ui';
-import { Campo, Sheet, TextArea } from '@/components/ui/antd';
+import { Campo, Escolha, Sheet, TextArea } from '@/components/ui/antd';
+import { escolhasIniciais, precoComEscolhas } from '@/domain/opcoes';
 import type { Item } from '@/domain/tipos';
 import { formatarPreco } from '@/lib/formatar';
 import { useCardapio } from '@/state/pedido/ContextoPedido';
@@ -67,10 +68,14 @@ function JanelaItem({ item, aberto, aoFechar }: { item: Item; aberto: boolean; a
   const { store } = useCardapio();
   const [quantidade, setQuantidade] = useState(1);
   const [observacao, setObservacao] = useState('');
-  const total = item.preco === null ? null : item.preco * quantidade;
+  const [escolhas, setEscolhas] = useState(() => escolhasIniciais(item.opcoes));
+  const unitario = precoComEscolhas(item, escolhas);
+  const total = unitario === null ? null : unitario * quantidade;
+
+  const escolher = (grupo: number, nome: string) => setEscolhas((atual) => atual.map((e, i) => (i === grupo ? nome : e)));
 
   const adicionar = () => {
-    store.getState().adicionar(item.id, quantidade, observacao);
+    store.getState().adicionar(item.id, quantidade, observacao, escolhas);
     mostrarAviso(`${quantidade > 1 ? `${quantidade}× ` : ''}${item.nome} adicionado ao pedido`);
     aoFechar();
   };
@@ -99,10 +104,24 @@ function JanelaItem({ item, aberto, aoFechar }: { item: Item; aberto: boolean; a
       )}
       <Corpo $semFoto={!item.fotoUrl}>
         <h2>{item.nome}</h2>
-        <Preco valor={item.preco} anterior={item.precoAnterior} promocao={item.emPromocao} tamanho="lg" />
+        <Preco valor={item.preco} anterior={item.precoAnterior} promocao={item.emPromocao} aPartirDe={item.aPartirDe} tamanho="lg" />
         {item.descricao && <p className="descricao">{item.descricao}</p>}
         {item.disponivel ? (
           <>
+            {item.opcoes.map((grupo, i) => (
+              <Escolha
+                key={grupo.titulo}
+                nome={`opcao-${i}`}
+                rotulo={grupo.titulo}
+                opcoes={grupo.escolhas.map((e) => ({
+                  valor: e.nome,
+                  titulo: e.nome,
+                  descricao: e.acrescimo > 0 && item.preco !== null ? `+ ${formatarPreco(e.acrescimo)}` : undefined,
+                }))}
+                valor={escolhas[i] ?? null}
+                aoMudar={(nome) => escolher(i, nome)}
+              />
+            ))}
             <div className="quantidade">
               <span>Quantidade</span>
               <Stepper valor={quantidade} aoMudar={setQuantidade} />

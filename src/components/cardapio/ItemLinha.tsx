@@ -52,6 +52,8 @@ const Linha = styled.article<{ $elegante: boolean }>`
       outline: 3px solid ${({ theme }) => theme.cor.foco};
       outline-offset: 2px;
     }
+    /* O anel aqui é desenhado no ::after, então a regra global não alcança */
+    html[data-entrada='ponteiro'] &:focus-visible::after { outline: none; }
   }
 
   .descricao {
@@ -169,6 +171,20 @@ const Linha = styled.article<{ $elegante: boolean }>`
         p { flex-wrap: nowrap; }
         strong { font-weight: 600; }
         .consulta { font-weight: 450; font-style: italic; }
+        /* "a partir de" pequeno, em cima do preço: ocupa metade da largura */
+        p[data-a-partir] { flex-direction: column; align-items: flex-end; }
+        p[data-a-partir] .a-partir { margin: 0 0 1px; line-height: 1.1; }
+      }
+
+      /* Coluna bem estreita (duas colunas no computador): o preço vai para a linha de baixo,
+         sem pontilhado, para o nome não ficar espremido. */
+      .texto { container-type: inline-size; }
+      @container (max-width: 220px) {
+        .titulo { flex-wrap: wrap; row-gap: 2px; }
+        h3 { flex-basis: 100%; }
+        .pontos { display: none; }
+        .valor p[data-a-partir] { flex-direction: row; align-items: baseline; }
+        .valor p[data-a-partir] .a-partir { margin: 0 -3px 0 0; }
       }
       .rodape { margin-top: 0; }
       .anterior { font-size: ${theme.texto.sm}; color: ${theme.cor.textoFraco}; font-variant-numeric: tabular-nums; }
@@ -219,7 +235,13 @@ export function ItemLinha({ item }: { item: Item }) {
   // No elegante, o preço antigo riscado vai para a linha de baixo (ao lado do pontilhado
   // só cabe o preço atual, senão o nome fica espremido no celular).
   const preco = (
-    <Preco valor={item.preco} anterior={elegante ? null : item.precoAnterior} promocao={item.emPromocao} tamanho="sm" />
+    <Preco
+      valor={item.preco}
+      anterior={elegante ? null : item.precoAnterior}
+      promocao={item.emPromocao}
+      aPartirDe={item.aPartirDe}
+      tamanho="sm"
+    />
   );
 
   return (
@@ -261,7 +283,7 @@ export function ItemLinha({ item }: { item: Item }) {
         ) : (
           <IconButton
             className="acao"
-            rotulo={`Adicionar ${item.nome} ao pedido`}
+            rotulo={item.opcoes.length ? `${item.nome}: escolher opções` : `Adicionar ${item.nome} ao pedido`}
             variante={elegante ? 'contorno' : 'destaque'}
             tamanho={elegante ? 34 : 32}
             onClick={() => acoes.adicionarRapido(item)}

@@ -44,6 +44,19 @@ export interface Loja {
   };
 }
 
+/** Uma escolha dentro de um grupo de opções (ex.: "Mini espumante", + R$ 10). */
+export interface EscolhaOpcao {
+  nome: string;
+  /** Quanto soma ao preço do item. 0 = não muda o preço. */
+  acrescimo: number;
+}
+
+/** Grupo de opções do item: o cliente escolhe UMA (ex.: "Bebida"). */
+export interface GrupoOpcoes {
+  titulo: string;
+  escolhas: EscolhaOpcao[];
+}
+
 export interface Item {
   id: string;
   nome: string;
@@ -52,11 +65,18 @@ export interface Item {
   fotoUrl: string | null;
   disponivel: boolean;
   emPromocao: boolean;
-  /** Preço que vale no pedido (o promocional, se houver). null = sob consulta */
+  /**
+   * Preço que vale no pedido (o promocional, se houver). null = sob consulta.
+   * Com opções, já inclui a escolha mais barata de cada grupo (é o "a partir de").
+   */
   preco: number | null;
   /** Preço antigo para mostrar riscado (só quando é maior que o promocional) */
   precoAnterior: number | null;
   ordem: number;
+  /** Grupos de opções. Vazio = item sem opções. Acréscimos contados a partir do `preco`. */
+  opcoes: GrupoOpcoes[];
+  /** O preço muda conforme a escolha: mostra "a partir de" */
+  aPartirDe: boolean;
 }
 
 export interface Secao {

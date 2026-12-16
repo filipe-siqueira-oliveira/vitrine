@@ -5,6 +5,7 @@
  */
 import styled, { css } from 'styled-components';
 import { Stepper } from '@/components/ui';
+import { descreverEscolhas } from '@/domain/opcoes';
 import type { ResumoPedido } from '@/domain/pedido';
 import { formatarPreco } from '@/lib/formatar';
 import { useEstilo } from '@/state/pedido/ContextoPedido';
@@ -56,6 +57,11 @@ const Linhas = styled.ul`
   }
   .valor { font-weight: 650; white-space: nowrap; }
   .a-combinar { font-weight: 500; color: ${({ theme }) => theme.cor.textoSuave}; }
+  .escolhas {
+    padding-left: calc(2.2ch + 8px);
+    font-size: ${({ theme }) => theme.texto.sm};
+    color: ${({ theme }) => theme.cor.textoSuave};
+  }
   .obs {
     padding-left: calc(2.2ch + 8px);
     font-size: ${({ theme }) => theme.texto.sm};
@@ -116,6 +122,7 @@ export function Comanda({ resumo, editavel = false, aoMudarQuantidade, aoRemover
                 <span className="valor">{formatarPreco(l.total)}</span>
               )}
             </div>
+            {l.item.opcoes.length > 0 && <p className="escolhas">{descreverEscolhas(l.item.opcoes, l.escolhas)}</p>}
             {l.observacao && <p className="obs">“{l.observacao}”</p>}
             {editavel && aoMudarQuantidade && (
               <div className="controles">

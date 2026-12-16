@@ -63,6 +63,7 @@ export async function salvarItem(loja: string, entrada: ItemEntrada): Promise<Re
     promocao: d.promocao,
     preco_promocional: d.precoPromocional,
     ...(d.foto !== undefined && { foto: d.foto }),
+    ...(d.opcoes !== undefined && { opcoes: d.opcoes }),
   };
 
   // Item novo, ou item que mudou de categoria: vai para o fim da categoria.

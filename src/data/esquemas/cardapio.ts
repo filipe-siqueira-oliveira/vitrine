@@ -4,8 +4,10 @@
  * que aparece no /controle em "Problemas nos dados".
  */
 import { z } from 'zod';
-import { urlDaFoto } from '@/lib/fotos';
+import { normalizarOpcoes } from '@/domain/opcoes';
 import type { Item, Loja } from '@/domain/tipos';
+import { urlDaFoto } from '@/lib/fotos';
+import { esquemaOpcoes } from './opcoes';
 
 /** Texto opcional: vazio ou só espaços vira null. */
 const textoOpcional = z
@@ -97,15 +99,21 @@ const esquemaItemCru = z.object({
   foto: textoOpcional,
   ordem: z.number().int(),
   disponivel: z.boolean(),
+  // Banco antigo (antes da coluna existir) ou célula vazia: sem opções
+  opcoes: esquemaOpcoes.nullish().transform((v) => v ?? []),
 });
 
-/** Valida um item e já calcula qual preço vale e qual aparece riscado. */
+/**
+ * Valida um item e já calcula qual preço vale e qual aparece riscado. Com opções, os dois
+ * já incluem a escolha mais barata de cada grupo (ver normalizarOpcoes).
+ */
 export function esquemaItem(slugLoja: string) {
   return esquemaItemCru.transform((i): Item => {
     const temPrecoPromocional = i.promocao && i.preco_promocional !== null;
     const preco = temPrecoPromocional ? i.preco_promocional : i.preco;
     const precoAnterior =
       temPrecoPromocional && i.preco !== null && i.preco > (i.preco_promocional as number) ? i.preco : null;
+    const comOpcoes = normalizarOpcoes(preco, precoAnterior, i.opcoes);
     return {
       id: i.id,
       nome: i.nome,
@@ -114,9 +122,11 @@ export function esquemaItem(slugLoja: string) {
       fotoUrl: urlDaFoto(slugLoja, i.foto),
       disponivel: i.disponivel,
       emPromocao: i.promocao,
-      preco,
-      precoAnterior,
+      preco: comOpcoes.preco,
+      precoAnterior: comOpcoes.precoAnterior,
       ordem: i.ordem,
+      opcoes: comOpcoes.opcoes,
+      aPartirDe: comOpcoes.aPartirDe,
     };
   });
 }

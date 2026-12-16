@@ -198,7 +198,7 @@ const Cartao = styled.label`
   }
 
   .textos { display: grid; min-width: 0; line-height: 1.25; }
-  .titulo { font-weight: 650; }
+  .titulo { font-weight: 650; text-wrap: pretty; }
   .descricao { font-size: ${({ theme }) => theme.texto.sm}; color: ${({ theme }) => theme.cor.textoSuave}; }
 
   &:has(input:checked) {

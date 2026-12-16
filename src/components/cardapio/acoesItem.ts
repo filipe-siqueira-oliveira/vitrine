@@ -17,6 +17,8 @@ export function useAcoesItem() {
     linkDireto: (item: Item) => linkWhatsApp(loja.whatsapp, mensagemItem(loja, item)),
     abrir: (item: Item) => abrirItem(item.id),
     adicionarRapido: (item: Item) => {
+      // Com opções, o cliente precisa escolher: abre a janela do item.
+      if (item.opcoes.length) return abrirItem(item.id);
       store.getState().adicionar(item.id, 1, '');
       mostrarAviso(`${item.nome} adicionado ao pedido`);
     },

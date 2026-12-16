@@ -1,13 +1,17 @@
 /**
  * Regras do pedido (puras, sem tela): linhas, totais, itens "a combinar" e taxa de entrega.
- * O pedido guarda só item + quantidade + observação; o preço vem SEMPRE do cardápio atual.
+ * O pedido guarda só item + escolhas + quantidade + observação; o preço vem SEMPRE do
+ * cardápio atual.
  */
+import { escolhasValidas, precoComEscolhas } from './opcoes';
 import type { Item, Loja } from './tipos';
 
 export interface LinhaPedido {
-  /** Mesmo item com observações diferentes vira linhas diferentes */
+  /** Mesmo item com escolhas ou observações diferentes vira linhas diferentes */
   chave: string;
   itemId: string;
+  /** Uma escolha por grupo de opções, na ordem dos grupos. Vazio = item sem opções. */
+  escolhas: string[];
   quantidade: number;
   observacao: string;
 }
@@ -41,14 +45,16 @@ export interface ResumoPedido {
   /** Taxa de entrega: número, 'a_combinar' ou null (sem entrega) */
   taxaEntrega: number | 'a_combinar' | null;
   total: number;
-  /** Linhas que não puderam entrar (item saiu do cardápio ou esgotou) */
+  /** Linhas que não puderam entrar (item saiu do cardápio, esgotou ou as opções mudaram) */
   indisponiveis: LinhaPedido[];
 }
 
 export const MAX_QUANTIDADE = 99;
 
-export function chaveDaLinha(itemId: string, observacao: string): string {
-  return `${itemId}::${observacao.trim().toLowerCase().replace(/\s+/g, ' ')}`;
+export function chaveDaLinha(itemId: string, observacao: string, escolhas: readonly string[] = []): string {
+  const base = `${itemId}::${observacao.trim().toLowerCase().replace(/\s+/g, ' ')}`;
+  // Sem escolhas, a chave continua igual à de antes das opções (pedidos já salvos no celular).
+  return escolhas.length ? `${base}::${JSON.stringify(escolhas)}` : base;
 }
 
 const centavos = (v: number) => Math.round(v * 100) / 100;
@@ -64,11 +70,13 @@ export function calcularPedido(
 
   for (const linha of linhas) {
     const item = itensPorId.get(linha.itemId);
-    if (!item || !item.disponivel) {
+    // Escolhas que não existem mais (a loja mudou as opções) também tiram a linha do pedido.
+    if (!item || !item.disponivel || !escolhasValidas(item.opcoes, linha.escolhas)) {
       indisponiveis.push(linha);
       continue;
     }
-    calculadas.push({ ...linha, item, total: item.preco === null ? null : centavos(item.preco * linha.quantidade) });
+    const unitario = precoComEscolhas(item, linha.escolhas);
+    calculadas.push({ ...linha, item, total: unitario === null ? null : centavos(unitario * linha.quantidade) });
   }
 
   const subtotal = centavos(calculadas.reduce((s, l) => s + (l.total ?? 0), 0));

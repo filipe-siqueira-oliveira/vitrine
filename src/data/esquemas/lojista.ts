@@ -3,6 +3,7 @@
  * As mensagens de erro aparecem para ele, então são frases simples.
  */
 import { z } from 'zod';
+import { esquemaOpcoes } from './opcoes';
 
 /** Texto opcional: vazio vira null. */
 const opcional = (max: number, rotulo: string) =>
@@ -30,6 +31,8 @@ export const esquemaItemEntrada = z
     precoPromocional: preco.nullable(),
     /** undefined = não mexe na foto; null = tira a foto; texto = foto nova */
     foto: z.string().regex(NOME_ARQUIVO, 'Foto inválida. Envie de novo.').nullable().optional(),
+    /** undefined = não mexe nas opções; [] = item sem opções */
+    opcoes: esquemaOpcoes.optional(),
   })
   .superRefine((v, ctx) => {
     if (!v.promocao) return;

@@ -2,6 +2,7 @@
  * Monta as mensagens que vão para o WhatsApp da loja.
  * Usa *negrito* e _itálico_ do WhatsApp para ficar fácil de ler no celular do lojista.
  */
+import { descreverEscolhas } from '@/domain/opcoes';
 import type { DadosCliente, ResumoPedido } from '@/domain/pedido';
 import type { Item, Loja } from '@/domain/tipos';
 import { formatarData, formatarPreco } from '@/lib/formatar';
@@ -55,8 +56,9 @@ export function mensagemPedido(loja: Loja, resumo: ResumoPedido, cliente: DadosC
     resumo.linhas
       .map((l) => {
         const valor = l.total === null ? 'a combinar' : formatarPreco(l.total);
+        const escolhas = l.item.opcoes.length ? `\n   ${descreverEscolhas(l.item.opcoes, l.escolhas)}` : '';
         const obs = l.observacao.trim() ? `\n   _Obs.: ${l.observacao.trim()}_` : '';
-        return `*${l.quantidade}x ${l.item.nome}* — ${valor}${obs}`;
+        return `*${l.quantidade}x ${l.item.nome}* — ${valor}${escolhas}${obs}`;
       })
       .join('\n'),
   );

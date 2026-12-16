@@ -162,6 +162,7 @@ const Base = styled.div`
     strong { font-size: ${({ theme }) => theme.texto.xl}; font-weight: 800; letter-spacing: -0.01em; }
     s { font-size: ${({ theme }) => theme.texto.sm}; opacity: 0.8; }
     .consulta { font-weight: 650; opacity: 0.9; }
+    .a-partir { margin-right: -3px; font-size: ${({ theme }) => theme.texto.sm}; opacity: 0.85; }
   }
 
   .acao {
@@ -210,6 +211,7 @@ function ConteudoCupom({ item, direto, primeiro }: { item: Item; direto: boolean
             <span className="consulta">Sob consulta</span>
           ) : (
             <>
+              {item.aPartirDe && <span className="a-partir">a partir de</span>}
               <strong>{formatarPreco(item.preco)}</strong>
               {item.precoAnterior && (
                 <s>

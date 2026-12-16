@@ -6,6 +6,7 @@ import { EstiloTema } from '@/theme/EstiloTema';
 import { ProvedorTema } from '@/theme/ProvedorTema';
 import { RegistroStyled } from '@/theme/RegistroStyled';
 import { TEMA_PADRAO } from '@/theme/montarTema';
+import { scriptEntrada } from '@/theme/scriptEntrada';
 import { scriptTema } from '@/theme/scriptTema';
 
 // Uma única família (variável, servida pelo próprio site): larguras condensada e normal.
@@ -46,6 +47,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         {/* Aplica o tema claro/escuro antes da página aparecer (sem "piscar"). */}
         <script dangerouslySetInnerHTML={{ __html: scriptTema }} />
+        {/* Anel de foco só para quem navega com Tab (veja scriptEntrada). */}
+        <script dangerouslySetInnerHTML={{ __html: scriptEntrada }} />
         <EstiloTema tema={TEMA_PADRAO} />
       </head>
       <body>

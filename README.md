@@ -309,6 +309,28 @@ Tabela `itens` → marque `promocao` e preencha `preco_promocional`. O item apar
 promoção** no topo, com o preço antigo riscado. Se o item não tiver `preco`, aparece só o promocional.
 Para encerrar, desmarque `promocao`.
 
+### Opções no item (ex.: suco ou espumante)
+
+Quando o cliente precisa escolher algo no item, como a bebida da cesta, o tamanho do açaí ou o
+sabor do bolo, use as **opções** em vez de criar um item para cada variação. Cada grupo de
+opções (ex.: "Bebida") tem as suas escolhas (ex.: "Suco de uva" e "Mini espumante"), e o
+cliente escolhe **uma** em cada grupo. Uma escolha pode custar a mais (ex.: + R$ 10,00).
+
+- **Pelo painel (o jeito fácil):** `/minha-loja/<loja>` → toque no item → seção **Opções** →
+  **Adicionar grupo de opções**. Vale para você e para o lojista.
+- **No cardápio:** o item mostra **"a partir de"** quando alguma escolha custa mais. Ao tocar no
+  item (ou no **+**), a janela mostra as escolhas, a primeira de cada grupo já vem marcada, e o
+  total atualiza na hora. No pedido e na mensagem do WhatsApp, as escolhas aparecem embaixo do
+  item, por exemplo `Bebida: Mini espumante · Panetone: Mini chocotone`.
+- **No Table Editor:** coluna `opcoes` da tabela `itens`, em formato JSON (vazio = sem opções):
+  `[{"titulo": "Bebida", "escolhas": [{"nome": "Suco de uva"}, {"nome": "Mini espumante", "acrescimo": 10}]}]`.
+  Se o formato estiver errado, o item some do cardápio (para não vender com preço errado) e
+  aparece em **"Problemas nos dados"** no `/controle`.
+- No modo **direto** (tocar no item abre o WhatsApp), as opções não aparecem: escreva as
+  variações na descrição.
+- Se a loja mudar as opções de um item que um cliente já tinha no carrinho, esse item sai do
+  pedido com um aviso, e o cliente escolhe de novo.
+
 ### Esgotado / esconder um item
 
 - `disponivel` desmarcado → aparece como **Esgotado** e não pode ser pedido.

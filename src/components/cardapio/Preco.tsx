@@ -1,5 +1,8 @@
 'use client';
-/** Preço com o valor antigo riscado (promoção) ou "Sob consulta" quando não há preço. */
+/**
+ * Preço com o valor antigo riscado (promoção) ou "Sob consulta" quando não há preço.
+ * `aPartirDe`: item com opções que mudam o preço ("a partir de R$ 60,00").
+ */
 import styled from 'styled-components';
 import { formatarPreco } from '@/lib/formatar';
 
@@ -7,6 +10,7 @@ interface PrecoProps {
   valor: number | null;
   anterior?: number | null;
   promocao?: boolean;
+  aPartirDe?: boolean;
   tamanho?: 'sm' | 'md' | 'lg';
   className?: string;
 }
@@ -31,6 +35,13 @@ const Caixa = styled.p<{ $tamanho: 'sm' | 'md' | 'lg'; $promocao: boolean }>`
     text-decoration-thickness: 1.5px;
   }
 
+  .a-partir {
+    margin-right: -3px;
+    font-size: ${({ $tamanho, theme }) => ($tamanho === 'lg' ? theme.texto.base : theme.texto.sm)};
+    font-weight: 500;
+    color: ${({ theme }) => theme.cor.textoSuave};
+  }
+
   .consulta {
     font-size: ${({ $tamanho, theme }) => ($tamanho === 'lg' ? theme.texto.md : theme.texto.sm)};
     font-weight: 600;
@@ -38,13 +49,19 @@ const Caixa = styled.p<{ $tamanho: 'sm' | 'md' | 'lg'; $promocao: boolean }>`
   }
 `;
 
-export function Preco({ valor, anterior, promocao = false, tamanho = 'md', className }: PrecoProps) {
+export function Preco({ valor, anterior, promocao = false, aPartirDe = false, tamanho = 'md', className }: PrecoProps) {
   return (
-    <Caixa $tamanho={tamanho} $promocao={promocao && valor !== null} className={className}>
+    <Caixa
+      $tamanho={tamanho}
+      $promocao={promocao && valor !== null}
+      className={className}
+      data-a-partir={(aPartirDe && valor !== null) || undefined}
+    >
       {valor === null ? (
         <span className="consulta">Sob consulta</span>
       ) : (
         <>
+          {aPartirDe && <span className="a-partir">a partir de</span>}
           <strong>{formatarPreco(valor)}</strong>
           {anterior ? (
             <s>

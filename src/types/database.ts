@@ -101,14 +101,14 @@ isOneToOne: false
                   ]
                 },"itens": {
                   Row: {
-                    "atualizado_em": string,"categoria": string | null,"criado_em": string,"descricao": string | null,"disponivel": boolean,"foto": string | null,"id": string,"loja": string,"nome": string,"ordem": number,"preco": number | null,"preco_promocional": number | null,"promocao": boolean,"visivel": boolean
+                    "atualizado_em": string,"categoria": string | null,"criado_em": string,"descricao": string | null,"disponivel": boolean,"foto": string | null,"id": string,"loja": string,"nome": string,"opcoes": Json | null,"ordem": number,"preco": number | null,"preco_promocional": number | null,"promocao": boolean,"visivel": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "atualizado_em"?: string,"categoria"?: string | null,"criado_em"?: string,"descricao"?: string | null,"disponivel"?: boolean,"foto"?: string | null,"id"?: string,"loja": string,"nome": string,"ordem"?: number,"preco"?: number | null,"preco_promocional"?: number | null,"promocao"?: boolean,"visivel"?: boolean
+                    "atualizado_em"?: string,"categoria"?: string | null,"criado_em"?: string,"descricao"?: string | null,"disponivel"?: boolean,"foto"?: string | null,"id"?: string,"loja": string,"nome": string,"opcoes"?: Json | null,"ordem"?: number,"preco"?: number | null,"preco_promocional"?: number | null,"promocao"?: boolean,"visivel"?: boolean
                   }
                   Update: {
-                    "atualizado_em"?: string,"categoria"?: string | null,"criado_em"?: string,"descricao"?: string | null,"disponivel"?: boolean,"foto"?: string | null,"id"?: string,"loja"?: string,"nome"?: string,"ordem"?: number,"preco"?: number | null,"preco_promocional"?: number | null,"promocao"?: boolean,"visivel"?: boolean
+                    "atualizado_em"?: string,"categoria"?: string | null,"criado_em"?: string,"descricao"?: string | null,"disponivel"?: boolean,"foto"?: string | null,"id"?: string,"loja"?: string,"nome"?: string,"opcoes"?: Json | null,"ordem"?: number,"preco"?: number | null,"preco_promocional"?: number | null,"promocao"?: boolean,"visivel"?: boolean
                   }
                   Relationships: [
                     {

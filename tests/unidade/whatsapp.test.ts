@@ -27,7 +27,7 @@ const loja: Loja = {
 };
 
 const item = (id: string, nome: string, preco: number | null, extra: Partial<Item> = {}): Item => ({
-  id, nome, preco, descricao: null, categoria: null, fotoUrl: null, disponivel: true, emPromocao: false, precoAnterior: null, ordem: 0, ...extra,
+  id, nome, preco, descricao: null, categoria: null, fotoUrl: null, disponivel: true, emPromocao: false, precoAnterior: null, ordem: 0, opcoes: [], aPartirDe: false, ...extra,
 });
 
 const itens = new Map<string, Item>([
@@ -78,10 +78,10 @@ describe('mensagem do modo direto', () => {
 
 describe('cálculo do pedido', () => {
   const linhas = [
-    { chave: chaveDaLinha('a', 'sem cebola'), itemId: 'a', quantidade: 2, observacao: 'sem cebola' },
-    { chave: chaveDaLinha('b', ''), itemId: 'b', quantidade: 1, observacao: '' },
-    { chave: chaveDaLinha('c', ''), itemId: 'c', quantidade: 1, observacao: '' },
-    { chave: chaveDaLinha('zzz', ''), itemId: 'zzz', quantidade: 1, observacao: '' },
+    { chave: chaveDaLinha('a', 'sem cebola'), itemId: 'a', escolhas: [], quantidade: 2, observacao: 'sem cebola' },
+    { chave: chaveDaLinha('b', ''), itemId: 'b', escolhas: [], quantidade: 1, observacao: '' },
+    { chave: chaveDaLinha('c', ''), itemId: 'c', escolhas: [], quantidade: 1, observacao: '' },
+    { chave: chaveDaLinha('zzz', ''), itemId: 'zzz', escolhas: [], quantidade: 1, observacao: '' },
   ];
 
   it('soma itens com preço, marca "a combinar" e separa itens indisponíveis', () => {
@@ -108,8 +108,8 @@ describe('cálculo do pedido', () => {
 describe('mensagem do pedido', () => {
   it('fica completa, legível e sem sobras', () => {
     const linhas = [
-      { chave: '1', itemId: 'a', quantidade: 2, observacao: 'sem cebola' },
-      { chave: '2', itemId: 'b', quantidade: 1, observacao: '' },
+      { chave: '1', itemId: 'a', escolhas: [], quantidade: 2, observacao: 'sem cebola' },
+      { chave: '2', itemId: 'b', escolhas: [], quantidade: 1, observacao: '' },
     ];
     const resumo = calcularPedido(linhas, itens, loja, 'entrega');
     const msg = mensagemPedido(loja, resumo, cliente);
@@ -138,7 +138,7 @@ describe('mensagem do pedido', () => {
   });
 
   it('pedido só com itens sem preço mostra total a combinar, com data e observações', () => {
-    const resumo = calcularPedido([{ chave: '1', itemId: 'b', quantidade: 3, observacao: '' }], itens, loja, 'retirada');
+    const resumo = calcularPedido([{ chave: '1', itemId: 'b', escolhas: [], quantidade: 3, observacao: '' }], itens, loja, 'retirada');
     const msg = mensagemPedido({ ...loja, mensagens: { ...loja.mensagens, pedidoFim: '' } }, resumo, {
       ...cliente, recebimento: 'retirada', pagamento: 'pix', trocoPara: null, data: '2026-12-24', observacoes: 'Para a ceia',
     });
@@ -166,7 +166,7 @@ describe('validação da finalização', () => {
 describe('prévia de demonstração', () => {
   const previa = { ...loja, demonstracao: true };
   it('marca pedido, item e contato como teste, para a loja não preparar nada por engano', () => {
-    const resumo = calcularPedido([{ chave: 'a', itemId: 'a', quantidade: 1, observacao: '' }], itens, previa, 'entrega');
+    const resumo = calcularPedido([{ chave: 'a', itemId: 'a', escolhas: [], quantidade: 1, observacao: '' }], itens, previa, 'entrega');
     expect(mensagemPedido(previa, resumo, cliente).startsWith(`${AVISO_TESTE}\n\n`)).toBe(true);
     expect(mensagemItem(previa, itens.get('a')!).startsWith(AVISO_TESTE)).toBe(true);
     expect(mensagemContato(previa).startsWith(AVISO_TESTE)).toBe(true);

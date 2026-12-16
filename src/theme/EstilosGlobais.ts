@@ -39,6 +39,12 @@ export const EstilosGlobais = createGlobalStyle`
     outline-offset: 2px;
   }
 
+  /* Com mouse ou toque, sem anel de foco (ver src/theme/scriptEntrada.ts). Campos de texto
+     ficam de fora: neles o realce de "onde estou digitando" sempre ajuda. */
+  html[data-entrada='ponteiro'] :focus-visible:not(input, textarea, select) {
+    outline: none;
+  }
+
   ::selection {
     background: ${({ theme }) => theme.cor.destaqueSuave};
   }

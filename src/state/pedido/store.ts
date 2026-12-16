@@ -4,7 +4,7 @@
  *
  * - Um "store" por loja, salvo no navegador em `pedido:v1:<slug>`: pedidos de lojas
  *   diferentes nunca se misturam.
- * - Guarda só item + quantidade + observação. Preços vêm sempre do cardápio atual.
+ * - Guarda só item + escolhas + quantidade + observação. Preços vêm sempre do cardápio atual.
  * - Leitura/gravação no localStorage protegidas por try/catch (navegação privada,
  *   armazenamento cheio etc.): no pior caso o pedido só não fica salvo.
  */
@@ -14,7 +14,7 @@ import { chaveDaLinha, MAX_QUANTIDADE, type LinhaPedido } from '@/domain/pedido'
 
 export interface EstadoPedido {
   linhas: LinhaPedido[];
-  adicionar: (itemId: string, quantidade: number, observacao: string) => void;
+  adicionar: (itemId: string, quantidade: number, observacao: string, escolhas?: string[]) => void;
   alterarQuantidade: (chave: string, quantidade: number) => void;
   remover: (chave: string) => void;
   limpar: () => void;
@@ -51,10 +51,10 @@ export function criarStorePedido(slug: string) {
     persist(
       (set) => ({
         linhas: [],
-        adicionar: (itemId, quantidade, observacao) =>
+        adicionar: (itemId, quantidade, observacao, escolhas = []) =>
           set((estado) => {
             const obs = observacao.trim();
-            const chave = chaveDaLinha(itemId, obs);
+            const chave = chaveDaLinha(itemId, obs, escolhas);
             const existente = estado.linhas.find((l) => l.chave === chave);
             if (existente) {
               return {
@@ -63,7 +63,9 @@ export function criarStorePedido(slug: string) {
                 ),
               };
             }
-            return { linhas: [...estado.linhas, { chave, itemId, quantidade: limitar(quantidade), observacao: obs }] };
+            return {
+              linhas: [...estado.linhas, { chave, itemId, escolhas: [...escolhas], quantidade: limitar(quantidade), observacao: obs }],
+            };
           }),
         alterarQuantidade: (chave, quantidade) =>
           set((estado) => ({
@@ -87,7 +89,16 @@ export function criarStorePedido(slug: string) {
             (l): l is LinhaPedido =>
               !!l && typeof l.itemId === 'string' && typeof l.chave === 'string' && Number.isFinite(l.quantidade),
           );
-          return { ...atual, linhas: validas.map((l) => ({ ...l, quantidade: limitar(l.quantidade), observacao: String(l.observacao ?? '') })) };
+          return {
+            ...atual,
+            linhas: validas.map((l) => ({
+              ...l,
+              // Pedidos salvos antes das opções não têm `escolhas`
+              escolhas: Array.isArray(l.escolhas) ? l.escolhas.filter((e): e is string => typeof e === 'string') : [],
+              quantidade: limitar(l.quantidade),
+              observacao: String(l.observacao ?? ''),
+            })),
+          };
         },
       },
     ),

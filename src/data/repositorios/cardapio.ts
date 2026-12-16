@@ -15,7 +15,7 @@ export const SLUG_VALIDO = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 // Os nomes das relações deixam claro ao Supabase qual ligação usar
 // (itens também se liga a categorias, o que geraria ambiguidade).
 const CONSULTA_CARDAPIO =
-  '*, categorias:categorias!categorias_loja_fkey(id, nome, ordem), itens:itens!itens_loja_fkey(id, nome, categoria, descricao, preco, preco_promocional, promocao, foto, ordem, disponivel)';
+  '*, categorias:categorias!categorias_loja_fkey(id, nome, ordem), itens:itens!itens_loja_fkey(id, nome, categoria, descricao, preco, preco_promocional, promocao, foto, ordem, disponivel, opcoes)';
 
 /**
  * Busca tudo que a página pública de uma loja precisa.

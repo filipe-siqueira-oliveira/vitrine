@@ -21,7 +21,8 @@ export type LojaEditavel = Pick<
 >;
 export type ItemEditavel = Pick<
   Tabelas['itens']['Row'],
-  'id' | 'nome' | 'descricao' | 'preco' | 'categoria' | 'foto' | 'ordem' | 'disponivel' | 'visivel' | 'promocao' | 'preco_promocional'
+  | 'id' | 'nome' | 'descricao' | 'preco' | 'categoria' | 'foto' | 'ordem' | 'disponivel' | 'visivel' | 'promocao'
+  | 'preco_promocional' | 'opcoes'
 >;
 export type CategoriaEditavel = Pick<Tabelas['categorias']['Row'], 'id' | 'nome' | 'ordem' | 'visivel'>;
 
@@ -67,7 +68,7 @@ export const carregarPainelLoja = cache(async (slug: string): Promise<PainelLoja
     supabase.from('categorias').select('id, nome, ordem, visivel').eq('loja', slug).order('ordem').order('nome'),
     supabase
       .from('itens')
-      .select('id, nome, descricao, preco, categoria, foto, ordem, disponivel, visivel, promocao, preco_promocional')
+      .select('id, nome, descricao, preco, categoria, foto, ordem, disponivel, visivel, promocao, preco_promocional, opcoes')
       .eq('loja', slug)
       .order('ordem')
       .order('nome'),

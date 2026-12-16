@@ -126,6 +126,7 @@ const Texto = styled.div<{ $semFoto: boolean }>`
     strong { font-size: ${({ theme }) => theme.texto.md}; font-weight: 650; color: ${({ theme }) => theme.cor.destaqueTexto}; }
     s { font-size: ${({ theme }) => theme.texto.sm}; color: ${({ theme }) => theme.cor.textoFraco}; }
     .consulta { font-size: ${({ theme }) => theme.texto.sm}; color: ${({ theme }) => theme.cor.textoSuave}; font-style: italic; }
+    .a-partir { margin-right: -3px; font-size: ${({ theme }) => theme.texto.sm}; color: ${({ theme }) => theme.cor.textoSuave}; }
   }
 
   .acao {
@@ -186,6 +187,7 @@ function Conteudo({ item, direto, primeiro }: { item: Item; direto: boolean; pri
               <span className="consulta">sob consulta</span>
             ) : (
               <>
+                {item.aPartirDe && <span className="a-partir">a partir de</span>}
                 <strong>{formatarPreco(item.preco)}</strong>
                 {item.precoAnterior && (
                   <s>

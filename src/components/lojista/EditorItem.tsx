@@ -1,5 +1,5 @@
 'use client';
-/** Janela para criar ou editar um item: foto, nome, preço, descrição, categoria e situação. */
+/** Janela para criar ou editar um item: foto, nome, preço, descrição, categoria, opções e situação. */
 import { Trash2 } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { excluirItem, salvarItem } from '@/app/(painel)/minha-loja/acoes';
@@ -11,6 +11,8 @@ import { urlDaFoto } from '@/lib/fotos';
 import { enviarImagem } from '@/lib/imagens/enviarFoto';
 import { CampoFoto, type MudancaFoto } from './CampoFoto';
 import { CorpoJanela, LinhaSwitch, precoParaCampo } from './comum';
+import { EditorOpcoes } from './EditorOpcoes';
+import { deEdicao, paraEdicao } from './opcoesEdicao';
 
 const SEM_CATEGORIA = '__sem__';
 
@@ -34,6 +36,8 @@ export function EditorItem({ loja, item, categorias, categoriaInicial = null, ao
   const [promocao, setPromocao] = useState(item?.promocao ?? false);
   const [precoPromo, setPrecoPromo] = useState(precoParaCampo(item?.preco_promocional ?? null));
   const [foto, setFoto] = useState<MudancaFoto>({ tipo: 'manter' });
+  const [opcoesIniciais] = useState(() => paraEdicao(item?.opcoes ?? []));
+  const [grupos, setGrupos] = useState(opcoesIniciais.grupos);
   const [erro, setErro] = useState<string | null>(null);
   const [confirmarExclusao, setConfirmarExclusao] = useState(false);
   const [salvando, iniciarSalvar] = useTransition();
@@ -49,6 +53,8 @@ export function EditorItem({ loja, item, categorias, categoriaInicial = null, ao
     if (!nome.trim()) return setErro('Dê um nome ao item.');
     if (preco.trim() && valorPreco === null) return setErro('O preço não está certo. Use só números, ex: 24,90.');
     if (promocao && precoPromo.trim() && valorPromo === null) return setErro('O preço da promoção não está certo. Ex: 19,90.');
+    const opcoes = deEdicao(grupos);
+    if (!opcoes.ok) return setErro(opcoes.erro);
     setErro(null);
 
     iniciarSalvar(async () => {
@@ -73,6 +79,7 @@ export function EditorItem({ loja, item, categorias, categoriaInicial = null, ao
         promocao,
         precoPromocional: valorPromo,
         foto: novaFoto,
+        opcoes: opcoes.opcoes,
       });
       if (!r.ok) return setErro(r.erro);
       mostrarAviso(item ? 'Item salvo. Já está no cardápio.' : 'Item criado. Já está no cardápio.');
@@ -144,6 +151,8 @@ export function EditorItem({ loja, item, categorias, categoriaInicial = null, ao
               />
             </Campo>
           )}
+
+          <EditorOpcoes grupos={grupos} aoMudar={setGrupos} formatoInvalido={!opcoesIniciais.valido} />
 
           <LinhaSwitch rotulo="À venda" dica="Desligado, aparece como esgotado e não dá para pedir." ligado={disponivel} aoMudar={setDisponivel} />
 
