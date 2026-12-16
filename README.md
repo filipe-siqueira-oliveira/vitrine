@@ -35,8 +35,11 @@ itens, monta o pedido e envia tudo pronto e formatado para o WhatsApp da loja.
   computador**, para os scripts. Ela **não** vai para a Vercel e **não** aparece no código do site.
 - **O plano gratuito da Vercel (Hobby) não permite uso comercial.** Quando começar a cobrar seus
   clientes, passe para o plano **Pro**.
-- **O plano gratuito do Supabase pausa projetos sem nenhum acesso por 7 dias.** Com lojas recebendo
-  visitas isso não acontece, mas fique de olho no começo.
+- **O plano gratuito do Supabase pausa projetos sem nenhum acesso por 7 dias.** Enquanto estiver
+  pausado, as páginas das lojas dão erro. O **despertador** evita isso: todo dia, por volta das 6h,
+  a Vercel abre `/api/despertador`, que faz uma leitura pequena no banco (configurado em
+  `vercel.json`, sem precisar mexer em nada). Se mesmo assim as lojas derem erro, entre no painel
+  do Supabase: se o projeto aparecer como pausado, clique em **Restore** e espere uns 2 minutos.
 
 ---
 
@@ -424,6 +427,7 @@ Até **60 segundos** (ou na hora, com o webhook da seção 6). Ligar ou desligar
 | Link de login não chega | Veja o spam. O e-mail padrão do Supabase tem limite de poucos envios por hora (espere alguns minutos) e só entrega para o e-mail da sua conta do Supabase. |
 | Lojista não consegue entrar | Confira o e-mail exato com `npm run lojista -- <loja>`. Esqueceu a senha: rode `npm run lojista -- <loja> <email>` de novo e mande a senha nova. |
 | Link de login abre outro site (ex.: `localhost:3000`) | No Supabase, **Authentication → URL Configuration**: em *Site URL* coloque o endereço do site e, em *Redirect URLs*, o mesmo endereço com `/**` no fim (e `http://localhost:3100/**` para testar no computador). Depois peça um link novo. |
+| Todas as lojas dão erro | O banco pode ter pausado. Abra `/api/despertador`: se não mostrar `"acordado":true`, vá ao painel do Supabase e clique em **Restore**. Para ver se o despertador está rodando: Vercel → projeto → **Settings → Cron Jobs**. |
 | "Link inválido" | O link expirou ou já foi usado. Peça um novo em `/entrar`: cada link vale 1 hora e funciona uma vez só. |
 | Cor não muda | O formato precisa ser `#RRGGBB`. O banco corrige `e4572e` para `#E4572E` sozinho. |
 
