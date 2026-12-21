@@ -92,9 +92,17 @@ export const Input = forwardRef<InputRef, InputProps>(function Input({ erro, ...
 });
 
 /** Campo de senha com o botão de mostrar/esconder. */
+/** O olhinho de "mostrar senha" é pequeno: a área de toque vai até 40px. */
+const Senha = styled(AntInput.Password)`
+  .ant-input-password-icon {
+    padding: 11px;
+    margin: -11px;
+  }
+`;
+
 export const InputSenha = forwardRef<InputRef, InputProps>(function InputSenha({ erro, ...props }, ref) {
   return (
-    <AntInput.Password
+    <Senha
       ref={ref}
       size="large"
       status={erro ? 'error' : undefined}
@@ -136,8 +144,17 @@ export interface SwitchProps extends Omit<AntSwitchProps, 'checked' | 'onChange'
   rotulo: string;
 }
 
+/** A chave tem 24px de altura: a área de toque invisível vai a 44px, para o dedo acertar fácil. */
+const SwitchComToque = styled(AntSwitch)`
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -10px -4px;
+  }
+`;
+
 export function Switch({ ligado, aoMudar, rotulo, ...props }: SwitchProps) {
-  return <AntSwitch checked={ligado} onChange={aoMudar} aria-label={rotulo} {...props} />;
+  return <SwitchComToque checked={ligado} onChange={aoMudar} aria-label={rotulo} {...props} />;
 }
 
 /* ---------- Escolha: opções em cartões (rádio nativo, leve e acessível) ---------- */

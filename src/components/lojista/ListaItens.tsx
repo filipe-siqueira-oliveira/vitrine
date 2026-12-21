@@ -3,19 +3,20 @@
  * Aba "Itens": todos os itens agrupados por categoria, na ordem do cardápio.
  * - Toque no item para editar.
  * - O botão à direita liga/desliga "à venda" (esgotado) na hora.
- * - "Ordenar" troca os botões por setas para subir/descer.
+ * - "Mudar ordem": arrastar pela alça (⋮⋮) ou usar as setas, dentro de cada categoria.
  */
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, Plus } from 'lucide-react';
+import { ArrowUpDown, Check, Plus } from 'lucide-react';
 import { useOptimistic, useState, useTransition } from 'react';
 import styled from 'styled-components';
 import { alterarDisponivel, reordenarItens } from '@/app/(painel)/minha-loja/acoes';
-import { Button, Foto, IconButton, mostrarAviso } from '@/components/ui';
+import { Button, Foto, mostrarAviso } from '@/components/ui';
 import { Switch } from '@/components/ui/antd';
 import type { CategoriaEditavel, ItemEditavel } from '@/data/repositorios/lojista';
 import type { ModoPedido } from '@/domain/tipos';
 import { formatarPreco, iniciais } from '@/lib/formatar';
 import { urlDaFoto } from '@/lib/fotos';
-import { BarraLista, Cartao, Dica, Etiqueta, Linha, Miniatura, TituloGrupo } from './comum';
+import { CartaoOrdenavel } from './CartaoOrdenavel';
+import { BarraLista, Dica, Etiqueta, Miniatura, TituloGrupo } from './comum';
 import { EditorItem } from './EditorItem';
 
 const Vazio = styled.div`
@@ -103,17 +104,12 @@ export function ListaItens({ loja, modoPedido, itens, categorias }: Props) {
       mostrarAviso(r.ok ? `${item.nome}: ${valor ? 'à venda' : 'esgotado'}` : r.erro);
     });
 
-  const mover = (grupo: Grupo, indice: number, direcao: -1 | 1) => {
-    const ids = grupo.itens.map((i) => i.id);
-    const destino = indice + direcao;
-    if (destino < 0 || destino >= ids.length) return;
-    [ids[indice], ids[destino]] = [ids[destino], ids[indice]];
+  const reordenar = (ids: string[]) =>
     iniciar(async () => {
       mudarOtimista({ tipo: 'ordem', ids });
       const r = await reordenarItens(loja, ids);
       if (!r.ok) mostrarAviso(r.erro);
     });
-  };
 
   const total = lista.length;
   const esgotados = lista.filter((i) => !i.disponivel).length;
@@ -134,7 +130,7 @@ export function ListaItens({ loja, modoPedido, itens, categorias }: Props) {
               onClick={() => setOrdenando((v) => !v)}
               aria-pressed={ordenando}
             >
-              {ordenando ? 'Pronto' : 'Ordenar'}
+              {ordenando ? 'Pronto' : 'Mudar ordem'}
             </Button>
           )}
           {!ordenando && (
@@ -145,7 +141,12 @@ export function ListaItens({ loja, modoPedido, itens, categorias }: Props) {
         </div>
       </BarraLista>
 
-      {ordenando && <Dica>Use as setas para mudar a ordem. Ela muda no cardápio na hora.</Dica>}
+      {ordenando && (
+        <Dica>
+          Arraste pelos pontinhos <strong>⋮⋮</strong> ou use as setas. Muda no cardápio na hora. Itens em promoção também ficam
+          sempre no topo, nos destaques.
+        </Dica>
+      )}
 
       {total === 0 ? (
         <Vazio>
@@ -165,56 +166,42 @@ export function ListaItens({ loja, modoPedido, itens, categorias }: Props) {
               </TituloGrupo>
             )}
             {g.itens.length > 0 && (
-              <Cartao>
-                {g.itens.map((item, indice) => {
+              <CartaoOrdenavel
+                itens={g.itens}
+                id={(item) => item.id}
+                nome={(item) => item.nome}
+                ordenando={ordenando}
+                aoReordenar={reordenar}
+                apagada={(item) => !item.visivel}
+                conteudo={(item) => {
                   const foto = urlDaFoto(loja, item.foto);
                   return (
-                    <Linha key={item.id} $apagada={!item.visivel}>
-                      <button
-                        type="button"
-                        className="abrir"
-                        onClick={() => setEditando({ item, categoria: item.categoria })}
-                        aria-label={`Editar ${item.nome}`}
-                      >
-                        <Miniatura>
-                          {foto ? <Foto src={foto} alt="" fill sizes="52px" /> : iniciais(item.nome)}
-                        </Miniatura>
-                        <span className="texto">
-                          <span className="nome">{item.nome}</span>
-                          <span className="detalhe">
-                            {textoPreco(item)}
-                            {!item.disponivel && <Etiqueta $tom="perigo">Esgotado</Etiqueta>}
-                            {item.promocao && <Etiqueta $tom="destaque">Promoção</Etiqueta>}
-                            {!item.visivel && <Etiqueta>Escondido</Etiqueta>}
-                          </span>
+                    <button
+                      type="button"
+                      className="abrir"
+                      onClick={() => setEditando({ item, categoria: item.categoria })}
+                      aria-label={`Editar ${item.nome}`}
+                    >
+                      <Miniatura>{foto ? <Foto src={foto} alt="" fill sizes="52px" /> : iniciais(item.nome)}</Miniatura>
+                      <span className="texto">
+                        <span className="nome">{item.nome}</span>
+                        <span className="detalhe">
+                          {textoPreco(item)}
+                          {!item.disponivel && <Etiqueta $tom="perigo">Esgotado</Etiqueta>}
+                          {item.promocao && <Etiqueta $tom="destaque">Promoção</Etiqueta>}
+                          {!item.visivel && <Etiqueta>Escondido</Etiqueta>}
                         </span>
-                      </button>
-                      <div className="controle">
-                        {ordenando ? (
-                          <>
-                            <IconButton rotulo={`Subir ${item.nome}`} variante="fantasma" disabled={indice === 0} onClick={() => mover(g, indice, -1)}>
-                              <ArrowUp size={20} />
-                            </IconButton>
-                            <IconButton
-                              rotulo={`Descer ${item.nome}`}
-                              variante="fantasma"
-                              disabled={indice === g.itens.length - 1}
-                              onClick={() => mover(g, indice, 1)}
-                            >
-                              <ArrowDown size={20} />
-                            </IconButton>
-                          </>
-                        ) : (
-                          <span className="venda">
-                            <Switch ligado={item.disponivel} aoMudar={(v) => alternarVenda(item, v)} rotulo={`${item.nome} à venda`} />
-                            {item.disponivel ? 'À venda' : 'Esgotado'}
-                          </span>
-                        )}
-                      </div>
-                    </Linha>
+                      </span>
+                    </button>
                   );
-                })}
-              </Cartao>
+                }}
+                controle={(item) => (
+                  <span className="venda">
+                    <Switch ligado={item.disponivel} aoMudar={(v) => alternarVenda(item, v)} rotulo={`${item.nome} à venda`} />
+                    {item.disponivel ? 'À venda' : 'Esgotado'}
+                  </span>
+                )}
+              />
             )}
             {!ordenando && g.categoria !== null && (
               <AdicionarNaCategoria>

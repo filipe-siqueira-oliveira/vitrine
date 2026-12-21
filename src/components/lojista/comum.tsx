@@ -69,6 +69,20 @@ export const Linha = styled.li<{ $apagada?: boolean }>`
     ${({ $apagada }) => $apagada && css`opacity: 0.6;`}
   }
   .abrir:focus-visible { outline-offset: -3px; }
+  /* Alça de arrastar (modo "Mudar ordem"): o dedo arrasta a linha sem rolar a página */
+  .alca {
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    margin-right: -14px;
+    flex-shrink: 0;
+    color: ${({ theme }) => theme.cor.textoSuave};
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+  &[data-arrastando] .alca { cursor: grabbing; }
   .texto { min-width: 0; display: grid; gap: 2px; }
   .nome { font-weight: 650; overflow-wrap: anywhere; }
   .detalhe { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: ${({ theme }) => theme.texto.sm}; color: ${({ theme }) => theme.cor.textoSuave}; font-variant-numeric: tabular-nums; }

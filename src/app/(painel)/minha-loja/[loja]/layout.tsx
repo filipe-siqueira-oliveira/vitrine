@@ -4,9 +4,14 @@ import type { ReactNode } from 'react';
 import { EstruturaLojista } from '@/components/lojista/EstruturaLojista';
 import { carregarPainelLoja, minhasLojas } from '@/data/repositorios/lojista';
 
-export const metadata: Metadata = { title: 'Minha loja' };
-
 type Props = { children: ReactNode; params: Promise<{ loja: string }> };
+
+/** A aba do navegador mostra o nome da loja (ex.: "Catleia · Painel"). */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { loja } = await params;
+  const painel = await carregarPainelLoja(loja);
+  return { title: painel ? { absolute: `${painel.loja.nome} · Painel` } : 'Minha loja' };
+}
 
 /** Painel de uma loja: só abre para o dono dela (ou para você, administrador). */
 export default async function LayoutMinhaLoja({ children, params }: Props) {

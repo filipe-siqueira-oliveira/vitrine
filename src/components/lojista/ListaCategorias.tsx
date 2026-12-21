@@ -1,13 +1,15 @@
 'use client';
 /** Aba "Categorias": criar, renomear, esconder, apagar e ordenar as seções do cardápio. */
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { ArrowUpDown, Check, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { useOptimistic, useState, useTransition } from 'react';
 import styled from 'styled-components';
 import { excluirCategoria, reordenarCategorias, salvarCategoria } from '@/app/(painel)/minha-loja/acoes';
-import { Button, IconButton, mostrarAviso } from '@/components/ui';
+import { Button, mostrarAviso } from '@/components/ui';
 import { Campo, Confirmacao, Input, Sheet } from '@/components/ui/antd';
 import type { CategoriaEditavel, ItemEditavel } from '@/data/repositorios/lojista';
-import { BarraLista, Cartao, CorpoJanela, Dica, Etiqueta, Linha, LinhaSwitch } from './comum';
+import { ConfirmarDescarte, useAvisarSeSair } from './AlteracoesPendentes';
+import { CartaoOrdenavel } from './CartaoOrdenavel';
+import { BarraLista, CorpoJanela, Dica, Etiqueta, LinhaSwitch } from './comum';
 
 const Explicacao = styled.p`
   margin-bottom: 14px;
@@ -32,6 +34,11 @@ function EditorCategoria({
   const [confirmar, setConfirmar] = useState(false);
   const [salvando, iniciarSalvar] = useTransition();
   const [excluindo, iniciarExcluir] = useTransition();
+  const [descartar, setDescartar] = useState(false);
+
+  const mudou = nome.trim() !== (categoria?.nome ?? '') || visivel !== (categoria?.visivel ?? true);
+  useAvisarSeSair(mudou);
+  const fechar = () => (mudou ? setDescartar(true) : aoFechar());
 
   const salvar = () => {
     if (!nome.trim()) return setErro('Dê um nome à categoria.');
@@ -60,7 +67,7 @@ function EditorCategoria({
     <>
       <Sheet
         aberto
-        aoFechar={aoFechar}
+        aoFechar={fechar}
         titulo={categoria ? 'Editar categoria' : 'Nova categoria'}
         largura={480}
         rodape={
@@ -91,6 +98,7 @@ function EditorCategoria({
           )}
         </CorpoJanela>
       </Sheet>
+      <ConfirmarDescarte aberto={descartar} aoSair={aoFechar} aoFicar={() => setDescartar(false)} />
       {categoria && (
         <Confirmacao
           aberto={confirmar}
@@ -132,17 +140,12 @@ export function ListaCategorias({ loja, categorias, itens }: Props) {
   const ordenadas = [...lista].sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome, 'pt-BR'));
   const contar = (nome: string) => itens.filter((i) => i.categoria === nome).length;
 
-  const mover = (indice: number, direcao: -1 | 1) => {
-    const ids = ordenadas.map((c) => c.id);
-    const destino = indice + direcao;
-    if (destino < 0 || destino >= ids.length) return;
-    [ids[indice], ids[destino]] = [ids[destino], ids[indice]];
+  const reordenar = (ids: string[]) =>
     iniciar(async () => {
       mudarOtimista({ ids });
       const r = await reordenarCategorias(loja, ids);
       if (!r.ok) mostrarAviso(r.erro);
     });
-  };
 
   return (
     <>
@@ -157,7 +160,7 @@ export function ListaCategorias({ loja, categorias, itens }: Props) {
               onClick={() => setOrdenando((v) => !v)}
               aria-pressed={ordenando}
             >
-              {ordenando ? 'Pronto' : 'Ordenar'}
+              {ordenando ? 'Pronto' : 'Mudar ordem'}
             </Button>
           )}
           {!ordenando && (
@@ -169,53 +172,41 @@ export function ListaCategorias({ loja, categorias, itens }: Props) {
       </BarraLista>
 
       {ordenando ? (
-        <Dica>Use as setas para mudar a ordem das seções. Ela muda no cardápio na hora.</Dica>
+        <Dica>
+          Arraste pelos pontinhos <strong>⋮⋮</strong> ou use as setas. O cardápio mostra as seções nesta ordem. Muda na hora.
+        </Dica>
       ) : (
         <Explicacao>
           {ordenadas.length
-            ? 'As categorias separam o cardápio em seções, nesta ordem.'
+            ? 'As categorias separam o cardápio em seções, nesta ordem. Toque numa para mudar o nome ou escondê-la.'
             : 'Sem categorias, o cardápio aparece como uma lista única. Crie categorias para separar em seções (ex: Lanches, Bebidas).'}
         </Explicacao>
       )}
 
       {ordenadas.length > 0 && (
-        <Cartao>
-          {ordenadas.map((c, indice) => {
+        <CartaoOrdenavel
+          itens={ordenadas}
+          id={(c) => c.id}
+          nome={(c) => c.nome}
+          ordenando={ordenando}
+          aoReordenar={reordenar}
+          apagada={(c) => !c.visivel}
+          conteudo={(c) => {
             const n = contar(c.nome);
             return (
-              <Linha key={c.id} $apagada={!c.visivel}>
-                <button type="button" className="abrir" onClick={() => setEditando({ categoria: c })} aria-label={`Editar categoria ${c.nome}`}>
-                  <span className="texto">
-                    <span className="nome">{c.nome}</span>
-                    <span className="detalhe">
-                      {n === 1 ? '1 item' : `${n} itens`}
-                      {!c.visivel && <Etiqueta>Escondida</Etiqueta>}
-                    </span>
+              <button type="button" className="abrir" onClick={() => setEditando({ categoria: c })} aria-label={`Editar categoria ${c.nome}`}>
+                <span className="texto">
+                  <span className="nome">{c.nome}</span>
+                  <span className="detalhe">
+                    {n === 1 ? '1 item' : `${n} itens`}
+                    {!c.visivel && <Etiqueta>Escondida</Etiqueta>}
                   </span>
-                </button>
-                <div className="controle">
-                  {ordenando ? (
-                    <>
-                      <IconButton rotulo={`Subir ${c.nome}`} variante="fantasma" disabled={indice === 0} onClick={() => mover(indice, -1)}>
-                        <ArrowUp size={20} />
-                      </IconButton>
-                      <IconButton
-                        rotulo={`Descer ${c.nome}`}
-                        variante="fantasma"
-                        disabled={indice === ordenadas.length - 1}
-                        onClick={() => mover(indice, 1)}
-                      >
-                        <ArrowDown size={20} />
-                      </IconButton>
-                    </>
-                  ) : (
-                    <ChevronRight size={20} aria-hidden style={{ opacity: 0.5 }} />
-                  )}
-                </div>
-              </Linha>
+                </span>
+              </button>
             );
-          })}
-        </Cartao>
+          }}
+          controle={() => <ChevronRight size={20} aria-hidden style={{ opacity: 0.5 }} />}
+        />
       )}
 
       {editando && (

@@ -39,6 +39,8 @@ interface ConfirmacaoProps {
   titulo: string;
   texto: ReactNode;
   textoConfirmar: string;
+  /** Texto do botão de desistir (padrão: "Cancelar") */
+  textoCancelar?: string;
   perigo?: boolean;
   carregando?: boolean;
   aoConfirmar: () => void;
@@ -46,7 +48,17 @@ interface ConfirmacaoProps {
 }
 
 /** Pergunta de confirmação para ações importantes (ex: desativar uma loja). */
-export function Confirmacao({ aberto, titulo, texto, textoConfirmar, perigo, carregando, aoConfirmar, aoCancelar }: ConfirmacaoProps) {
+export function Confirmacao({
+  aberto,
+  titulo,
+  texto,
+  textoConfirmar,
+  textoCancelar = 'Cancelar',
+  perigo,
+  carregando,
+  aoConfirmar,
+  aoCancelar,
+}: ConfirmacaoProps) {
   return (
     <Modal
       aberto={aberto}
@@ -55,7 +67,7 @@ export function Confirmacao({ aberto, titulo, texto, textoConfirmar, perigo, car
       rodape={
         <>
           <Button variante="fantasma" onClick={aoCancelar}>
-            Cancelar
+            {textoCancelar}
           </Button>
           <Button variante={perigo ? 'perigo' : 'primario'} onClick={aoConfirmar} carregando={carregando}>
             {textoConfirmar}

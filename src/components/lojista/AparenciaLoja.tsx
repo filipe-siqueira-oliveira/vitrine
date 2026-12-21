@@ -2,7 +2,7 @@
 /**
  * Aba "Aparência": estilo, cores e jeito de pedir, com a página real ao lado numa moldura
  * de celular (ou de computador), atualizando a cada escolha. Nada muda para os clientes
- * até tocar em "Colocar no ar".
+ * até tocar em "Salvar aparência".
  *
  * As cores são escolhidas tocando na paleta ou no seletor do aparelho; o código (#RRGGBB)
  * fica guardado em "Tenho o código da cor", para quem tiver.
@@ -16,6 +16,7 @@ import { Campo, Escolha, Input } from '@/components/ui/antd';
 import type { LojaEditavel } from '@/data/repositorios/lojista';
 import type { EstiloVisual, ModoPedido } from '@/domain/tipos';
 import { corValida, type Aparencia } from '@/lib/previa';
+import { useAvisarSeSair } from './AlteracoesPendentes';
 import { ComPrevia } from './ComPrevia';
 
 /** Cores prontas: tocar e pronto. Nomes em português para quem usa leitor de tela. */
@@ -216,6 +217,7 @@ export function AparenciaLoja({ loja }: Props) {
     modoPedido !== salvo.modo ||
     principal.toUpperCase() !== salvo.principal.toUpperCase() ||
     destaque.toUpperCase() !== (salvo.destaque ?? salvo.principal).toUpperCase();
+  useAvisarSeSair(mudou);
 
   const desfazer = () => {
     setEstilo(salvo.estilo);
@@ -240,7 +242,7 @@ export function AparenciaLoja({ loja }: Props) {
       <Secao aria-labelledby="sec-aparencia">
         <h2 id="sec-aparencia">Aparência e jeito de pedir</h2>
         <p className="sub">
-          Escolha e veja na prévia como fica. Os clientes só veem a mudança quando você tocar em “Colocar no ar”.
+          Escolha e veja na prévia como fica. Os clientes só veem a mudança quando você tocar em “Salvar aparência”.
         </p>
 
         <Opcoes>
@@ -294,7 +296,7 @@ export function AparenciaLoja({ loja }: Props) {
           )}
           <div className="botoes">
             <Button onClick={colocarNoAr} carregando={salvando} disabled={!mudou}>
-              Colocar no ar
+              {mudou ? 'Salvar aparência' : 'Tudo salvo'}
             </Button>
             {mudou && (
               <Button variante="fantasma" onClick={desfazer} disabled={salvando}>

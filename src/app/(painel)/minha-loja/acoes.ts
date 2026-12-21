@@ -36,10 +36,14 @@ async function acessar(loja: string) {
   return data === true ? supabase : null;
 }
 
-/** Atualiza a página pública e o painel. `og`: também a imagem de prévia do link. */
+/** Atualiza a página pública e o painel. `og`: também a imagem do link e o ícone da aba. */
 function atualizar(loja: string, og = false) {
   revalidatePath(`/${loja}`);
-  if (og) revalidatePath(`/${loja}/opengraph-image`);
+  if (og) {
+    revalidatePath(`/${loja}/opengraph-image`);
+    revalidatePath(`/${loja}/icon`);
+    revalidatePath(`/${loja}/apple-icon`);
+  }
   revalidatePath(`/minha-loja/${loja}`, 'layout');
 }
 

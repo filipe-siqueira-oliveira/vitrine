@@ -266,6 +266,21 @@ entrega ou pagamento mostra o formulário do pedido. No celular não cabe ao lad
 **Ver como fica**, que abre a prévia na tela toda. A prévia é só para o lojista: os clientes não
 veem nada até ele salvar, e o carrinho de teste da prévia não se mistura com o de verdade.
 
+**Aba Início.** É a primeira tela do painel: o link do cardápio com botões de **Copiar link**,
+**Compartilhar** e **Abrir cardápio**, a lista **O que falta** (WhatsApp, itens, fotos, logo, descrição
+e horário, entrega ou retirada, endereço, formas de pagamento e chave Pix), cada passo com um botão
+**Fazer** que leva à aba certa, os números do dia (à venda, esgotados, em promoção) e **Onde mudar cada
+coisa**. Cada aba tem, embaixo dos botões das abas, uma frase dizendo para que ela serve.
+
+**Mudar a ordem.** Em **Itens** (dentro de cada categoria) e em **Categorias**, o botão **Mudar ordem**
+mostra os pontinhos ⋮⋮ para arrastar com o dedo ou o mouse, e setas para subir/descer. Muda no
+cardápio na hora. Os itens em promoção continuam aparecendo também no topo do cardápio, nos destaques.
+
+**Aviso de "Sair sem salvar?".** Se o lojista mexeu em algo e não salvou (dados da loja, aparência,
+mensagens, ou a janela de um item ou categoria), trocar de aba, fechar a janela ou sair da conta
+pergunta antes. Fechar ou recarregar a página mostra o aviso do próprio navegador. Quando não há nada
+para salvar, o botão mostra **Tudo salvo**.
+
 ```bash
 npm run lojista -- chapa-do-tonho email@do-lojista.com
 ```
@@ -316,6 +331,12 @@ A coluna `foto` (e `logo`) aceita só o nome do arquivo (`x-bacon.webp`) ou um l
 Na janela do item a foto aparece **deitada (4:3)**, cortando o que sobra em cima e embaixo. O cliente
 toca na foto para vê-la **inteira em tela cheia** (pinça para ampliar no celular). Por isso, numa
 foto em pé (ex.: uma cesta), deixe o produto **no meio** da foto: é o meio que aparece na janela.
+
+**Aba do navegador.** O título da aba é o nome da loja ("Nome da loja | Cardápio") e o ícone é o
+**logo da loja em miniatura**, num círculo. Sem logo, aparecem as iniciais na cor da loja. O mesmo
+ícone vai para a tela inicial do celular quando o cliente salva o cardápio lá. É gerado sozinho
+(`src/app/[slug]/icon.tsx` e `apple-icon.tsx`) e muda quando o logo, o nome ou a cor mudam. O resto do
+site usa o ícone padrão (`public/favicon.ico`).
 
 ### Marcar promoção
 
@@ -404,7 +425,7 @@ combinar"), `aceita_pix`, `aceita_dinheiro`, `aceita_cartao`, `chave_pix` e `ped
 pode). Escolha o estilo, as duas cores (tocando na paleta ou em "Escolher outra cor"; o código
 `#RRGGBB` fica em "Tenho o código da cor") e o jeito de pedir, e veja a página real da loja numa
 moldura de celular ou de computador, mudando a cada clique. Os clientes só veem a mudança quando
-você toca em **Colocar no ar**. "Desfazer" volta para o que está no ar.
+você toca em **Salvar aparência**. "Desfazer" volta para o que está no ar.
 
 Também dá para trocar no Table Editor, na coluna `estilo` da tabela `lojas` (lista para escolher).
 Os dois estilos:

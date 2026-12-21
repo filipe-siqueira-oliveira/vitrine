@@ -7,7 +7,6 @@
  * viram os nomes curtos do banco ({loja}).
  */
 import { RotateCcw } from 'lucide-react';
-import Link from 'next/link';
 import { useMemo, useRef, useState, useTransition, type SyntheticEvent } from 'react';
 import styled from 'styled-components';
 import { salvarMensagensETextos } from '@/app/(painel)/minha-loja/acoes';
@@ -23,6 +22,7 @@ import type { Item, Loja } from '@/domain/tipos';
 import { mensagemContato, mensagemItem, mensagemPedido } from '@/lib/whatsapp/mensagens';
 import { MENSAGENS_PADRAO } from '@/lib/whatsapp/mensagens-padrao';
 import { modeloParaBanco, modeloParaTela, VARIAVEIS, type Variavel } from '@/lib/whatsapp/variaveis';
+import { LinkPainel, useAvisarSeSair } from './AlteracoesPendentes';
 import { BalaoWhatsApp } from './BalaoWhatsApp';
 import { BotaoPadrao, TextosDosCampos } from './TextosDosCampos';
 
@@ -244,6 +244,7 @@ export function MensagensTextos({ loja, itens }: Props) {
   const mudou =
     CHAVES_MENSAGEM.some((c) => modeloParaBanco(mensagens[c]).trim() !== modeloParaBanco(salvas.mensagens[c])) ||
     CHAVES_TEXTO.some((c) => textos[c].trim() !== salvas.textos[c]);
+  useAvisarSeSair(mudou);
 
   const perguntasVazias = useMemo(
     () => new Set(CHAVES_TEXTO.filter((c) => ehPergunta(c) && !textos[c].trim())) as ReadonlySet<ChaveTexto>,
@@ -283,7 +284,7 @@ export function MensagensTextos({ loja, itens }: Props) {
     });
   };
 
-  const linkAparencia = <Link href={`/minha-loja/${loja.slug}/aparencia`}>Aparência</Link>;
+  const linkAparencia = <LinkPainel href={`/minha-loja/${loja.slug}/aparencia`}>Aparência</LinkPainel>;
   const foraDeUso = (jeito: string) => (
     <p className="fora-de-uso">
       Hoje esta mensagem <strong>não é usada</strong>: seu cardápio está no jeito “{jeito}”. Ela passa a valer se você mudar em{' '}

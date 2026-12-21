@@ -32,6 +32,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(ambiente.siteUrl),
   title: { default: ambiente.nomeProduto, template: `%s | ${ambiente.nomeProduto}` },
   description: 'Cardápios e catálogos digitais para quem vende pelo Instagram e WhatsApp.',
+  // Ícone do site. A página de cada loja troca pelo ícone dela (app/[slug]/icon.tsx).
+  icons: { icon: '/favicon.ico' },
   formatDetection: { telephone: false },
 };
 

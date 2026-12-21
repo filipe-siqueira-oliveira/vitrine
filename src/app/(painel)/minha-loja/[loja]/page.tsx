@@ -1,17 +1,11 @@
 import { notFound } from 'next/navigation';
-import { ComPrevia } from '@/components/lojista/ComPrevia';
-import { ListaItens } from '@/components/lojista/ListaItens';
+import { InicioLoja } from '@/components/lojista/InicioLoja';
 import { carregarPainelLoja } from '@/data/repositorios/lojista';
-import { versaoDe } from '@/lib/previa';
 
-/** Aba "Itens" do painel do lojista, com a prévia do cardápio ao lado. */
-export default async function PaginaItens({ params }: { params: Promise<{ loja: string }> }) {
+/** Aba "Início" do painel do lojista: o link para divulgar e o que ainda falta preencher. */
+export default async function PaginaInicio({ params }: { params: Promise<{ loja: string }> }) {
   const { loja } = await params;
   const painel = await carregarPainelLoja(loja);
   if (!painel) notFound();
-  return (
-    <ComPrevia previa={{ loja: painel.loja.slug, versao: versaoDe([painel.itens, painel.categorias]) }}>
-      <ListaItens loja={painel.loja.slug} modoPedido={painel.loja.modo_pedido} itens={painel.itens} categorias={painel.categorias} />
-    </ComPrevia>
-  );
+  return <InicioLoja loja={painel.loja} itens={painel.itens} categorias={painel.categorias} />;
 }

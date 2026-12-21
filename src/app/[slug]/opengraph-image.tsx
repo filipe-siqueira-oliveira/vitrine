@@ -2,43 +2,17 @@
  * Imagem que aparece quando o link da loja é compartilhado (WhatsApp, Instagram etc.):
  * cor da marca, logo (ou iniciais) e nome da loja. Gerada automaticamente.
  */
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
-import sharp from 'sharp';
 import { ambiente } from '@/config/ambiente';
 import { carregarLoja } from '@/data/repositorios/cardapio';
 import { iniciais } from '@/lib/formatar';
+import { fontesImagem, logoComoPng } from '@/lib/imagens/gerador';
 import { montarTema } from '@/theme/montarTema';
 
 export const alt = 'Cardápio digital';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 export const revalidate = 3600;
-
-async function fontes() {
-  const pasta = join(process.cwd(), 'src/assets/fontes');
-  const [letreiro, normal] = await Promise.all([
-    readFile(join(pasta, 'Archivo-Condensada-800.ttf')),
-    readFile(join(pasta, 'Archivo-400.ttf')),
-  ]);
-  return [
-    { name: 'Letreiro', data: letreiro, weight: 800 as const, style: 'normal' as const },
-    { name: 'Texto', data: normal, weight: 400 as const, style: 'normal' as const },
-  ];
-}
-
-/** O gerador de imagens não lê WebP: convertemos o logo para PNG. */
-async function logoComoPng(url: string): Promise<string | null> {
-  try {
-    const resposta = await fetch(url);
-    if (!resposta.ok) return null;
-    const png = await sharp(Buffer.from(await resposta.arrayBuffer())).resize(360, 360, { fit: 'cover' }).png().toBuffer();
-    return `data:image/png;base64,${png.toString('base64')}`;
-  } catch {
-    return null;
-  }
-}
 
 export default async function ImagemCompartilhamento({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -51,13 +25,13 @@ export default async function ImagemCompartilhamento({ params }: { params: Promi
           {ambiente.nomeProduto}
         </div>
       ),
-      { ...size, fonts: await fontes() },
+      { ...size, fonts: await fontesImagem() },
     );
   }
 
   const { loja } = r.cardapio;
   const p = montarTema(loja.cores).claro;
-  const logo = loja.logoUrl ? await logoComoPng(loja.logoUrl) : null;
+  const logo = loja.logoUrl ? await logoComoPng(loja.logoUrl, 360) : null;
   const tamanhoNome = loja.nome.length > 22 ? 76 : loja.nome.length > 14 ? 96 : 116;
 
   return new ImageResponse(
@@ -93,7 +67,7 @@ export default async function ImagemCompartilhamento({ params }: { params: Promi
         </div>
       </div>
     ),
-    { ...size, fonts: await fontes() },
+    { ...size, fonts: await fontesImagem() },
   );
 }
 

@@ -3,6 +3,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { CardapioIndisponivel } from '@/components/cardapio/CardapioIndisponivel';
 import { PaginaCardapio } from '@/components/cardapio/PaginaCardapio';
 import { ambiente } from '@/config/ambiente';
+import { versaoDe } from '@/lib/previa';
 import { carregarLoja } from '@/data/repositorios/cardapio';
 import { EstiloTema } from '@/theme/EstiloTema';
 import { montarTema } from '@/theme/montarTema';
@@ -37,7 +38,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: { canonical: `/${loja.slug}` },
     // Prévias de demonstração (loja que ainda não é cliente) ficam fora do Google.
     robots: loja.demonstracao ? { index: false, follow: false } : undefined,
-    icons: loja.logoUrl ? { icon: loja.logoUrl, apple: loja.logoUrl } : undefined,
+    // Ícone da aba: o logo da loja em miniatura (app/[slug]/icon.tsx). O "v" muda junto com o
+    // logo, o nome e a cor, para o navegador buscar o ícone novo.
+    icons: (() => {
+      const v = versaoDe([loja.logoUrl, loja.nome, loja.cores.principal]);
+      return {
+        icon: [{ url: `/${loja.slug}/icon?v=${v}`, type: 'image/png', sizes: '64x64' }],
+        apple: [{ url: `/${loja.slug}/apple-icon?v=${v}`, type: 'image/png', sizes: '180x180' }],
+      };
+    })(),
     openGraph: {
       type: 'website',
       locale: 'pt_BR',

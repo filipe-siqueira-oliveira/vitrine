@@ -1,7 +1,6 @@
 'use client';
 /** Aba "Dados da loja": logo, informações do topo, WhatsApp, entrega, pagamento e senha. */
 import { KeyRound } from 'lucide-react';
-import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import styled from 'styled-components';
 import { definirLogo, salvarDadosLoja, trocarSenha } from '@/app/(painel)/minha-loja/acoes';
@@ -12,6 +11,7 @@ import { formatarTelefone, lerValor } from '@/lib/formatar';
 import { urlDaFoto } from '@/lib/fotos';
 import { enviarImagem } from '@/lib/imagens/enviarFoto';
 import type { RascunhoPrevia } from '@/lib/previa';
+import { LinkPainel, useAvisarSeSair } from './AlteracoesPendentes';
 import { CampoFoto, type MudancaFoto } from './CampoFoto';
 import { ComPrevia } from './ComPrevia';
 import { CorpoJanela, LinhaSwitch, precoParaCampo } from './comum';
@@ -129,6 +129,15 @@ export function FormularioDadosLoja({ loja, email }: Props) {
   const [salvandoLogo, iniciarLogo] = useTransition();
   const [trocandoSenha, setTrocandoSenha] = useState(false);
 
+  // O que está nos campos agora × o que foi salvo por último: diz se tem algo por salvar.
+  const retrato = JSON.stringify([
+    nome.trim(), descricao.trim(), horario.trim(), endereco.trim(), instagram.trim(), whatsapp.replace(/\D/g, ''),
+    aceitaEntrega, aceitaRetirada, taxa.trim(), aceitaPix, aceitaDinheiro, aceitaCartao, chavePix.trim(), pedeData,
+  ]);
+  const [retratoSalvo, setRetratoSalvo] = useState(retrato);
+  const mudou = retrato !== retratoSalvo;
+  useAvisarSeSair(mudou || logo.tipo !== 'manter');
+
   // Prévia: o topo do cardápio (nome, logo, horário…) ou, mexendo em entrega e pagamento,
   // o formulário do pedido.
   const [foco, setFoco] = useState<'topo' | 'pedido'>('topo');
@@ -156,6 +165,7 @@ export function FormularioDadosLoja({ loja, email }: Props) {
     const valorTaxa = lerValor(taxa);
     if (taxa.trim() && valorTaxa === null) return setErro('A taxa de entrega não está certa. Ex: 6,00.');
     setErro(null);
+    const enviado = retrato;
     iniciarSalvar(async () => {
       const r = await salvarDadosLoja(loja.slug, {
         nome,
@@ -174,6 +184,7 @@ export function FormularioDadosLoja({ loja, email }: Props) {
         pedeData,
       });
       if (!r.ok) return setErro(r.erro);
+      setRetratoSalvo(enviado);
       mostrarAviso('Dados salvos. Já estão no cardápio.');
     });
   };
@@ -198,6 +209,9 @@ export function FormularioDadosLoja({ loja, email }: Props) {
     <ComPrevia previa={{ loja: loja.slug, rascunho, foco: { tipo: foco } }} comBarraSalvar>
       <Secao aria-labelledby="sec-logo" {...focar('topo')}>
         <h2 id="sec-logo">Logo</h2>
+        <p className="sub">
+          Aparece no topo do cardápio, no ícone da aba do navegador e na imagem do link quando você manda pelo WhatsApp.
+        </p>
         <CampoFoto tipo="logo" urlAtual={urlDaFoto(loja.slug, loja.logo)} mudanca={logo} aoMudar={setLogo} rotuloEscolher="Escolher logo" />
         {logo.tipo !== 'manter' && (
           <div className="linha-botao">
@@ -251,7 +265,7 @@ export function FormularioDadosLoja({ loja, email }: Props) {
             <p>
               Seu cardápio está no jeito <strong>“Direto no WhatsApp”</strong>: o cliente fala com você pelo WhatsApp e vocês
               combinam entrega e pagamento por lá. Para o cliente escolher isso no próprio cardápio, mude para{' '}
-              <strong>“Carrinho”</strong> em <Link href={`/minha-loja/${loja.slug}/aparencia`}>Aparência</Link>.
+              <strong>“Carrinho”</strong> em <LinkPainel href={`/minha-loja/${loja.slug}/aparencia`}>Aparência</LinkPainel>.
             </p>
           </Secao>
         )}
@@ -259,17 +273,18 @@ export function FormularioDadosLoja({ loja, email }: Props) {
         {carrinho && (
           <Secao aria-labelledby="sec-entrega" {...focar('pedido')}>
             <h2 id="sec-entrega">Entrega e retirada</h2>
+            <p className="sub">O que o cliente pode escolher ao finalizar o pedido.</p>
             <LinhaSwitch rotulo="Faz entrega" ligado={aceitaEntrega} aoMudar={setAceitaEntrega}>
               <div style={{ marginTop: 12 }}>
-                <Campo rotulo="Taxa de entrega" htmlFor="loja-taxa" opcional dica="Vazio = “a combinar”. 0 = entrega grátis.">
+                <Campo rotulo="Taxa de entrega" htmlFor="loja-taxa" opcional dica="Deixe vazio para mostrar “a combinar”. Coloque 0 para entrega grátis.">
                   <Input id="loja-taxa" inputMode="decimal" prefix="R$" value={taxa} onChange={(e) => setTaxa(e.target.value)} placeholder="a combinar" />
                 </Campo>
               </div>
             </LinhaSwitch>
             <LinhaSwitch rotulo="Cliente pode retirar na loja" ligado={aceitaRetirada} aoMudar={setAceitaRetirada} />
             <LinhaSwitch
-              rotulo="Perguntar a data desejada"
-              dica="Para encomendas: o cliente escolhe o dia em que quer receber."
+              rotulo="Perguntar o dia"
+              dica="Para encomendas: o cliente escolhe o dia em que quer receber ou buscar."
               ligado={pedeData}
               aoMudar={setPedeData}
             />
@@ -279,6 +294,7 @@ export function FormularioDadosLoja({ loja, email }: Props) {
         {carrinho && (
           <Secao aria-labelledby="sec-pagamento" {...focar('pedido')}>
             <h2 id="sec-pagamento">Formas de pagamento</h2>
+            <p className="sub">O cliente escolhe uma delas ao finalizar o pedido. Você recebe direto, do seu jeito: o site não cobra nada.</p>
             <LinhaSwitch rotulo="Pix" ligado={aceitaPix} aoMudar={setAceitaPix}>
               <div style={{ marginTop: 12 }}>
                 <Campo rotulo="Chave Pix" htmlFor="loja-pix" opcional dica="Se preencher, o cliente vê a chave ao finalizar o pedido, com botão de copiar.">
@@ -287,7 +303,7 @@ export function FormularioDadosLoja({ loja, email }: Props) {
               </div>
             </LinhaSwitch>
             <LinhaSwitch rotulo="Dinheiro" dica="O cliente pode pedir troco." ligado={aceitaDinheiro} aoMudar={setAceitaDinheiro} />
-            <LinhaSwitch rotulo="Cartão" dica="Na entrega ou na retirada." ligado={aceitaCartao} aoMudar={setAceitaCartao} />
+            <LinhaSwitch rotulo="Cartão" dica="Na entrega ou na retirada (maquininha)." ligado={aceitaCartao} aoMudar={setAceitaCartao} />
           </Secao>
         )}
 
@@ -297,14 +313,15 @@ export function FormularioDadosLoja({ loja, email }: Props) {
               {erro}
             </p>
           )}
-          <Button bloco tamanho="lg" onClick={salvar} carregando={salvando}>
-            Salvar dados da loja
+          <Button bloco tamanho="lg" onClick={salvar} carregando={salvando} disabled={!mudou}>
+            {mudou ? 'Salvar dados da loja' : 'Tudo salvo'}
           </Button>
         </BarraSalvar>
       </CamposComBarra>
 
       <Secao aria-labelledby="sec-conta" style={{ marginTop: 28 }}>
         <h2 id="sec-conta">Seu acesso</h2>
+        <p className="sub">O e-mail que você usa para entrar neste painel.</p>
         <div className="linha-botao">
           <span>{email}</span>
           <Button variante="secundario" tamanho="sm" icone={<KeyRound size={16} />} onClick={() => setTrocandoSenha(true)}>

@@ -15,6 +15,7 @@ import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { enviarImagem } from '@/lib/imagens/enviarFoto';
 import { ID_ITEM_NOVO, type FocoPrevia, type RascunhoPrevia } from '@/lib/previa';
 import { breakpoints } from '@/theme/tokens';
+import { ConfirmarDescarte, useAvisarSeSair } from './AlteracoesPendentes';
 import { CampoFoto, type MudancaFoto } from './CampoFoto';
 import { PreviaTelaCheia } from './ComPrevia';
 import { CorpoJanela, LinhaSwitch, precoParaCampo } from './comum';
@@ -91,6 +92,14 @@ export function EditorItem({ loja, modoPedido, item, categorias, categoriaInicia
   const computador = useMediaQuery(`(min-width: ${breakpoints.desktop}px)`);
   const [vista, setVista] = useState<'lista' | 'aberto'>('lista');
   const [previaAberta, setPreviaAberta] = useState(false);
+  const [descartar, setDescartar] = useState(false);
+
+  // Mudou algo desde que abriu? Fechar pergunta antes de jogar fora.
+  const retrato = JSON.stringify([nome.trim(), preco.trim(), descricao.trim(), categoria, disponivel, visivel, promocao, precoPromo.trim(), grupos, foto.tipo]);
+  const [retratoInicial] = useState(retrato);
+  const mudou = retrato !== retratoInicial;
+  useAvisarSeSair(mudou);
+  const fechar = () => (mudou ? setDescartar(true) : aoFechar());
 
   const nomesCategorias = categorias.map((c) => c.nome);
   // Categoria que não existe mais na lista (ex.: apagada em outra aba) vira "sem categoria".
@@ -232,7 +241,7 @@ export function EditorItem({ loja, modoPedido, item, categorias, categoriaInicia
     <>
       <Sheet
         aberto
-        aoFechar={aoFechar}
+        aoFechar={fechar}
         titulo={item ? 'Editar item' : 'Novo item'}
         largura={computador ? 1000 : 540}
         rodape={
@@ -352,6 +361,8 @@ export function EditorItem({ loja, modoPedido, item, categorias, categoriaInicia
       </Sheet>
 
       {!computador && <PreviaTelaCheia aberta={previaAberta} aoFechar={() => setPreviaAberta(false)} previa={previa} />}
+
+      <ConfirmarDescarte aberto={descartar} aoSair={aoFechar} aoFicar={() => setDescartar(false)} />
 
       {item && (
         <Confirmacao
