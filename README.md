@@ -62,7 +62,7 @@ Você ──► /controle (login por link no e-mail) ──► pagamentos, ativa
 | `lojas` | perfil e configurações de cada cardápio (nome, cores, WhatsApp, modo, mensagens…) | sim, só lojas ativas |
 | `categorias` | categorias de cada loja (opcional) | sim |
 | `itens` | itens do cardápio (só o nome é obrigatório) | sim, só os visíveis |
-| `clientes` | **seu controle**: ativo, mensalidade, vencimento, responsável | **não** |
+| `clientes` | **seu controle**: ativo, mensalidade, vencimento, responsável, gratuita | **não** |
 | `pagamentos` | um registro por mensalidade recebida | **não** |
 | `painel_clientes` | situação de cada cliente no mês (só leitura) | **não** |
 | `administradores` | quem pode entrar no `/controle` | **não** |
@@ -417,6 +417,18 @@ Loja desativada mostra uma página neutra, **"Cardápio indisponível no momento
 quer dizer que vence em até 5 dias. **Atrasado** quer dizer que o vencimento já passou. O botão
 **Cobrar** abre o WhatsApp do responsável com um lembrete educado já escrito. Errou um pagamento?
 Apague a linha na tabela `pagamentos`.
+
+### Loja gratuita para sempre (não paga mensalidade)
+
+No `/controle`, no cartão da loja, ligue **Gratuita para sempre** e confirme. A loja:
+
+- nunca aparece como **atrasada** nem **vence logo**, e ganha a etiqueta "Gratuita para sempre";
+- não tem os botões **Registrar pagamento** e **Cobrar**;
+- não entra no **previsto do mês** nem no **falta receber**;
+- continua no ar normalmente (e pode sair do ar pelo mesmo botão de sempre).
+
+Para voltar a cobrar, desligue a mesma opção: ela volta com a mensalidade e o dia de vencimento que
+já tinha. Pelo Table Editor: tabela `clientes` → coluna `gratuita`. Só você (administrador) muda isso.
 
 ### Gerar QR code para o balcão
 

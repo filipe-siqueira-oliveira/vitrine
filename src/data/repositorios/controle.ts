@@ -5,7 +5,7 @@ import type { ProblemaDados } from '@/domain/tipos';
 import type { Database } from '@/types/database';
 
 export type LinhaPainel = Database['public']['Views']['painel_clientes']['Row'];
-export type Situacao = 'em_dia' | 'vence_logo' | 'a_vencer' | 'atrasado' | 'inativo';
+export type Situacao = 'em_dia' | 'vence_logo' | 'a_vencer' | 'atrasado' | 'gratuita' | 'inativo';
 
 export interface ClienteControle {
   loja: string;
@@ -13,6 +13,8 @@ export interface ClienteControle {
   responsavel: string | null;
   whatsappResponsavel: string | null;
   ativo: boolean;
+  /** Gratuita para sempre: sem mensalidade, nunca fica atrasada */
+  gratuita: boolean;
   mensalidade: number;
   diaVencimento: number;
   vencimento: string | null;
@@ -71,6 +73,7 @@ export async function carregarControle(): Promise<DadosControle> {
     responsavel: l.responsavel,
     whatsappResponsavel: l.whatsapp_responsavel,
     ativo: !!l.ativo,
+    gratuita: !!l.gratuita,
     mensalidade: Number(l.mensalidade ?? 0),
     diaVencimento: Number(l.dia_vencimento ?? 10),
     vencimento: l.vencimento,
@@ -82,7 +85,7 @@ export async function carregarControle(): Promise<DadosControle> {
   }));
 
   const fimDoMes = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0)).toISOString().slice(0, 10);
-  const cobraveis = clientes.filter((c) => c.ativo && (c.vencimento ?? mes) <= fimDoMes);
+  const cobraveis = clientes.filter((c) => c.ativo && !c.gratuita && (c.vencimento ?? mes) <= fimDoMes);
   const recebidoNoMes = (pagamentos.data ?? []).reduce((s, p) => s + Number(p.valor ?? 0), 0);
   const previstoNoMes = cobraveis.reduce((s, c) => s + c.mensalidade, 0);
   const faltaReceber = cobraveis.filter((c) => !c.pagoNoMes).reduce((s, c) => s + c.mensalidade, 0);

@@ -51,6 +51,18 @@ export async function alterarAtivo(loja: string, ativo: boolean): Promise<Result
   return { ok: true };
 }
 
+/** Liga/desliga "gratuita para sempre" (sem mensalidade, nunca atrasada). */
+export async function alterarGratuita(loja: string, gratuita: boolean): Promise<ResultadoAcao> {
+  if (!/^[a-z0-9-]+$/.test(loja)) return { ok: false, erro: 'Loja inválida.' };
+  const { supabase, admin } = await sessaoAdmin();
+  if (!admin) return { ok: false, erro: 'Sua sessão expirou. Entre de novo.' };
+
+  const { error } = await supabase.from('clientes').update({ gratuita }).eq('loja', loja);
+  if (error) return { ok: false, erro: `Não foi possível alterar: ${error.message}` };
+  revalidatePath('/controle');
+  return { ok: true };
+}
+
 export async function sair() {
   const { supabase } = await sessaoAdmin();
   await supabase.auth.signOut();

@@ -61,14 +61,14 @@ isOneToOne: false
                   ]
                 },"clientes": {
                   Row: {
-                    "ativo": boolean,"criado_em": string,"data_inicio": string,"dia_vencimento": number,"id": string,"loja": string,"mensalidade": number,"observacoes": string | null,"responsavel": string | null,"ultimo_pagamento": string | null,"whatsapp_responsavel": string | null
+                    "ativo": boolean,"criado_em": string,"data_inicio": string,"dia_vencimento": number,"gratuita": boolean,"id": string,"loja": string,"mensalidade": number,"observacoes": string | null,"responsavel": string | null,"ultimo_pagamento": string | null,"whatsapp_responsavel": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "ativo"?: boolean,"criado_em"?: string,"data_inicio"?: string,"dia_vencimento"?: number,"id"?: string,"loja": string,"mensalidade"?: number,"observacoes"?: string | null,"responsavel"?: string | null,"ultimo_pagamento"?: string | null,"whatsapp_responsavel"?: string | null
+                    "ativo"?: boolean,"criado_em"?: string,"data_inicio"?: string,"dia_vencimento"?: number,"gratuita"?: boolean,"id"?: string,"loja": string,"mensalidade"?: number,"observacoes"?: string | null,"responsavel"?: string | null,"ultimo_pagamento"?: string | null,"whatsapp_responsavel"?: string | null
                   }
                   Update: {
-                    "ativo"?: boolean,"criado_em"?: string,"data_inicio"?: string,"dia_vencimento"?: number,"id"?: string,"loja"?: string,"mensalidade"?: number,"observacoes"?: string | null,"responsavel"?: string | null,"ultimo_pagamento"?: string | null,"whatsapp_responsavel"?: string | null
+                    "ativo"?: boolean,"criado_em"?: string,"data_inicio"?: string,"dia_vencimento"?: number,"gratuita"?: boolean,"id"?: string,"loja"?: string,"mensalidade"?: number,"observacoes"?: string | null,"responsavel"?: string | null,"ultimo_pagamento"?: string | null,"whatsapp_responsavel"?: string | null
                   }
                   Relationships: [
                     {
@@ -184,7 +184,7 @@ isOneToOne: false
           Views: {
             "painel_clientes": {
                   Row: {
-                    "ativo": boolean,"data_inicio": string,"dia_vencimento": number,"dias_para_vencer": number | null,"loja": string,"mensalidade": number,"nome_loja": string,"observacoes": string | null,"pago_no_mes": boolean | null,"responsavel": string | null,"situacao": string | null,"ultimo_pagamento": string | null,"vencimento": string | null,"whatsapp_responsavel": string | null
+                    "ativo": boolean,"data_inicio": string,"dia_vencimento": number,"dias_para_vencer": number | null,"gratuita": boolean,"loja": string,"mensalidade": number,"nome_loja": string,"observacoes": string | null,"pago_no_mes": boolean | null,"responsavel": string | null,"situacao": string | null,"ultimo_pagamento": string | null,"vencimento": string | null,"whatsapp_responsavel": string | null
                   }
                   ComputedFields: never
                   Relationships: [

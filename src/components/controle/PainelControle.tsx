@@ -3,7 +3,7 @@
 import { LogOut, PencilLine, Table2, TriangleAlert } from 'lucide-react';
 import { useMemo, useState, useTransition } from 'react';
 import styled from 'styled-components';
-import { alterarAtivo, sair } from '@/app/(painel)/controle/acoes';
+import { alterarAtivo, alterarGratuita, sair } from '@/app/(painel)/controle/acoes';
 import { Avisos, BotaoTema, IconButton, mostrarAviso } from '@/components/ui';
 import { Confirmacao } from '@/components/ui/antd';
 import type { ClienteControle, DadosControle, Situacao } from '@/data/repositorios/controle';
@@ -101,13 +101,14 @@ const Vazio = styled.p`
 `;
 
 type Filtro = 'todos' | Situacao;
-const ORDEM: Situacao[] = ['atrasado', 'vence_logo', 'a_vencer', 'em_dia', 'inativo'];
+const ORDEM: Situacao[] = ['atrasado', 'vence_logo', 'a_vencer', 'em_dia', 'gratuita', 'inativo'];
 const ROTULOS: Record<Filtro, string> = {
   todos: 'Todos',
   atrasado: 'Atrasados',
   vence_logo: 'Vencem em até 5 dias',
   a_vencer: 'A vencer',
   em_dia: 'Em dia',
+  gratuita: 'Gratuitas',
   inativo: 'Fora do ar',
 };
 
@@ -123,10 +124,12 @@ export function PainelControle({ dados, email, linkTableEditor, siteUrl }: Props
   const [registrando, setRegistrando] = useState<ClienteControle | null>(null);
   const [desativando, setDesativando] = useState<ClienteControle | null>(null);
   const [alternandoLoja, setAlternandoLoja] = useState<string | null>(null);
+  const [mudarGratuitaDe, setMudarGratuitaDe] = useState<{ cliente: ClienteControle; gratuita: boolean } | null>(null);
+  const [salvandoGratuita, setSalvandoGratuita] = useState(false);
   const [, iniciar] = useTransition();
 
   const contagem = useMemo(() => {
-    const c: Record<Filtro, number> = { todos: dados.clientes.length, atrasado: 0, vence_logo: 0, a_vencer: 0, em_dia: 0, inativo: 0 };
+    const c: Record<Filtro, number> = { todos: dados.clientes.length, atrasado: 0, vence_logo: 0, a_vencer: 0, em_dia: 0, gratuita: 0, inativo: 0 };
     for (const cl of dados.clientes) c[cl.situacao]++;
     return c;
   }, [dados.clientes]);
@@ -149,9 +152,21 @@ export function PainelControle({ dados, email, linkTableEditor, siteUrl }: Props
     });
   };
 
+  const confirmarGratuita = () => {
+    if (!mudarGratuitaDe) return;
+    const { cliente, gratuita } = mudarGratuitaDe;
+    setSalvandoGratuita(true);
+    iniciar(async () => {
+      const r = await alterarGratuita(cliente.loja, gratuita);
+      setSalvandoGratuita(false);
+      setMudarGratuitaDe(null);
+      mostrarAviso(r.ok ? (gratuita ? `${cliente.nomeLoja} agora é gratuita para sempre` : `${cliente.nomeLoja} volta a pagar mensalidade`) : r.erro);
+    });
+  };
+
   const mes = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${dados.mesReferencia}T12:00:00Z`));
   const progresso = dados.previstoNoMes > 0 ? Math.min(100, (dados.recebidoNoMes / dados.previstoNoMes) * 100) : 0;
-  const pendentes = dados.clientes.filter((c) => c.ativo && !c.pagoNoMes).length;
+  const pendentes = dados.clientes.filter((c) => c.ativo && !c.gratuita && !c.pagoNoMes).length;
 
   return (
     <Pagina>
@@ -219,6 +234,8 @@ export function PainelControle({ dados, email, linkTableEditor, siteUrl }: Props
               aoRegistrar={() => setRegistrando(c)}
               aoAlternar={(ativo) => (ativo ? mudarAtivo(c, true) : setDesativando(c))}
               alternando={alternandoLoja === c.loja}
+              aoMudarGratuita={(gratuita) => setMudarGratuitaDe({ cliente: c, gratuita })}
+              mudandoGratuita={salvandoGratuita && mudarGratuitaDe?.cliente.loja === c.loja}
             />
           ))}
         </Grade>
@@ -256,6 +273,28 @@ export function PainelControle({ dados, email, linkTableEditor, siteUrl }: Props
         carregando={!!alternandoLoja}
         aoConfirmar={() => desativando && mudarAtivo(desativando, false)}
         aoCancelar={() => setDesativando(null)}
+      />
+      <Confirmacao
+        aberto={!!mudarGratuitaDe}
+        titulo={mudarGratuitaDe?.gratuita ? 'Deixar gratuita para sempre?' : 'Voltar a cobrar mensalidade?'}
+        texto={
+          mudarGratuitaDe?.gratuita ? (
+            <p>
+              <strong>{mudarGratuitaDe.cliente.nomeLoja}</strong> não vai mais pagar mensalidade. Ela nunca aparece como
+              atrasada e não entra no previsto do mês. O cardápio continua no ar normalmente.
+            </p>
+          ) : (
+            <p>
+              <strong>{mudarGratuitaDe?.cliente.nomeLoja}</strong> volta a pagar{' '}
+              {mudarGratuitaDe ? formatarPreco(mudarGratuitaDe.cliente.mensalidade) : ''} por mês, com vencimento todo dia{' '}
+              {mudarGratuitaDe?.cliente.diaVencimento}.
+            </p>
+          )
+        }
+        textoConfirmar={mudarGratuitaDe?.gratuita ? 'Deixar gratuita' : 'Voltar a cobrar'}
+        carregando={salvandoGratuita}
+        aoConfirmar={confirmarGratuita}
+        aoCancelar={() => setMudarGratuitaDe(null)}
       />
       <Avisos />
     </Pagina>

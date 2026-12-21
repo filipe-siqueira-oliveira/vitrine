@@ -1,5 +1,5 @@
 'use client';
-/** Um cliente no controle: situação da mensalidade, ações rápidas e liga/desliga do cardápio. */
+/** Um cliente no controle: situação da mensalidade, ações rápidas, "gratuita para sempre" e liga/desliga do cardápio. */
 import { ExternalLink, PencilLine, Wallet } from 'lucide-react';
 import styled from 'styled-components';
 import { Button, IconeWhatsApp } from '@/components/ui';
@@ -17,7 +17,7 @@ const Cartao = styled.article<{ $situacao: Situacao }>`
   box-shadow: inset 0 0 0 1px ${({ theme }) => theme.cor.borda};
   border-left: 5px solid
     ${({ $situacao, theme }) =>
-      ({ atrasado: theme.cor.perigo, vence_logo: theme.cor.aviso, em_dia: theme.cor.sucesso, a_vencer: theme.cor.bordaForte, inativo: theme.cor.borda })[$situacao]};
+      ({ atrasado: theme.cor.perigo, vence_logo: theme.cor.aviso, em_dia: theme.cor.sucesso, a_vencer: theme.cor.bordaForte, gratuita: theme.cor.destaqueTexto, inativo: theme.cor.borda })[$situacao]};
   opacity: ${({ $situacao }) => ($situacao === 'inativo' ? 0.75 : 1)};
 
   .topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
@@ -38,7 +38,8 @@ const Cartao = styled.article<{ $situacao: Situacao }>`
   dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 
   .acoes { display: flex; flex-wrap: wrap; gap: 8px; }
-  .no-ar {
+  .no-ar,
+  .gratuita {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -47,6 +48,8 @@ const Cartao = styled.article<{ $situacao: Situacao }>`
     font-size: ${({ theme }) => theme.texto.sm};
     font-weight: 600;
   }
+  .gratuita + .no-ar { padding-top: 0; border-top: 0; }
+  .gratuita small { display: block; font-weight: 400; color: ${({ theme }) => theme.cor.textoSuave}; }
 `;
 
 const Etiqueta = styled.span<{ $situacao: Situacao }>`
@@ -57,7 +60,7 @@ const Etiqueta = styled.span<{ $situacao: Situacao }>`
   font-weight: 750;
   white-space: nowrap;
   color: ${({ $situacao, theme }) =>
-    ({ atrasado: theme.cor.perigo, vence_logo: theme.cor.aviso, em_dia: theme.cor.sucesso, a_vencer: theme.cor.textoSuave, inativo: theme.cor.textoFraco })[$situacao]};
+    ({ atrasado: theme.cor.perigo, vence_logo: theme.cor.aviso, em_dia: theme.cor.sucesso, a_vencer: theme.cor.textoSuave, gratuita: theme.cor.destaqueTexto, inativo: theme.cor.textoFraco })[$situacao]};
   background: color-mix(in srgb, currentColor 13%, transparent);
 `;
 
@@ -68,6 +71,8 @@ export function textoSituacao(c: ClienteControle): string {
       return 'Em dia';
     case 'inativo':
       return 'Fora do ar';
+    case 'gratuita':
+      return 'Gratuita para sempre';
     case 'atrasado':
       return d !== null ? `Atrasado há ${Math.abs(d)} ${Math.abs(d) === 1 ? 'dia' : 'dias'}` : 'Atrasado';
     case 'vence_logo':
@@ -83,9 +88,11 @@ interface Props {
   aoRegistrar: () => void;
   aoAlternar: (ativo: boolean) => void;
   alternando: boolean;
+  aoMudarGratuita: (gratuita: boolean) => void;
+  mudandoGratuita: boolean;
 }
 
-export function CartaoCliente({ cliente: c, siteUrl, aoRegistrar, aoAlternar, alternando }: Props) {
+export function CartaoCliente({ cliente: c, siteUrl, aoRegistrar, aoAlternar, alternando, aoMudarGratuita, mudandoGratuita }: Props) {
   const mensagemCobranca =
     `Oi${c.responsavel ? `, ${c.responsavel.split(' ')[0]}` : ''}! Tudo bem? ` +
     `Passando para lembrar da mensalidade do cardápio digital da ${c.nomeLoja} (${formatarPreco(c.mensalidade)})` +
@@ -113,30 +120,32 @@ export function CartaoCliente({ cliente: c, siteUrl, aoRegistrar, aoAlternar, al
         )}
         <div>
           <dt>Mensalidade</dt>
-          <dd>
-            {formatarPreco(c.mensalidade)} (dia {c.diaVencimento})
-          </dd>
+          <dd>{c.gratuita ? 'Não paga (gratuita para sempre)' : `${formatarPreco(c.mensalidade)} (dia ${c.diaVencimento})`}</dd>
         </div>
-        {c.vencimento && c.situacao !== 'inativo' && (
+        {c.vencimento && !c.gratuita && c.situacao !== 'inativo' && (
           <div>
             <dt>Vencimento deste mês</dt>
             <dd>{formatarData(c.vencimento, false)}</dd>
           </div>
         )}
-        <div>
-          <dt>Último pagamento</dt>
-          <dd>{c.ultimoPagamento ? formatarData(c.ultimoPagamento, false) : 'nenhum'}</dd>
-        </div>
+        {!c.gratuita && (
+          <div>
+            <dt>Último pagamento</dt>
+            <dd>{c.ultimoPagamento ? formatarData(c.ultimoPagamento, false) : 'nenhum'}</dd>
+          </div>
+        )}
       </dl>
 
       <div className="acoes">
-        <Button tamanho="sm" icone={<Wallet size={16} />} onClick={aoRegistrar}>
-          Registrar pagamento
-        </Button>
+        {!c.gratuita && (
+          <Button tamanho="sm" icone={<Wallet size={16} />} onClick={aoRegistrar}>
+            Registrar pagamento
+          </Button>
+        )}
         <Button tamanho="sm" variante="secundario" icone={<PencilLine size={16} />} href={`/minha-loja/${c.loja}`}>
           Editar cardápio
         </Button>
-        {c.whatsappResponsavel && !c.pagoNoMes && c.situacao !== 'inativo' && (
+        {c.whatsappResponsavel && !c.gratuita && !c.pagoNoMes && c.situacao !== 'inativo' && (
           <Button
             tamanho="sm"
             variante="whatsapp"
@@ -150,6 +159,14 @@ export function CartaoCliente({ cliente: c, siteUrl, aoRegistrar, aoAlternar, al
           </Button>
         )}
       </div>
+
+      <label className="gratuita">
+        <span>
+          Gratuita para sempre
+          <small>{c.gratuita ? 'Não paga mensalidade.' : 'Ligue para esta loja não pagar mensalidade.'}</small>
+        </span>
+        <Switch ligado={c.gratuita} aoMudar={aoMudarGratuita} loading={mudandoGratuita} rotulo={`${c.nomeLoja} gratuita para sempre`} />
+      </label>
 
       <label className="no-ar">
         <span>{c.ativo ? 'Cardápio no ar' : 'Cardápio fora do ar'}</span>

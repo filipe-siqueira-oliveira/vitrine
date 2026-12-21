@@ -115,7 +115,9 @@ describe('usuário logado que NÃO é administrador', () => {
     expect(r.error).not.toBeNull();
   });
 
-  it('NÃO consegue ativar/desativar lojas', async () => {
+  it('NÃO consegue ativar/desativar lojas nem deixá-las gratuitas', async () => {
+    const g = await comum.from('clientes').update({ gratuita: true }).eq('loja', 'chapa-do-tonho').select();
+    expect(g.error !== null || (g.data ?? []).length === 0).toBe(true);
     const r = await comum.from('clientes').update({ ativo: false }).eq('loja', 'chapa-do-tonho').select();
     expect(r.error !== null || (r.data ?? []).length === 0).toBe(true);
   });
@@ -130,6 +132,15 @@ describe('administrador logado', () => {
     expect(pg.error).toBeNull();
     expect(Number(pg.data!.valor)).toBe(25);
     await admin.from('pagamentos').delete().eq('observacao', 'teste RLS');
+  });
+
+  it('marca loja como gratuita para sempre: some do "atrasado" e vira "gratuita"', async () => {
+    const marcar = await administrador.from('clientes').update({ gratuita: true }).eq('loja', 'bolos-da-marieta').select('gratuita');
+    expect(marcar.error).toBeNull();
+    expect(marcar.data).toEqual([{ gratuita: true }]);
+    const linha = await administrador.from('painel_clientes').select('situacao, dias_para_vencer').eq('loja', 'bolos-da-marieta').single();
+    expect(linha.data).toEqual({ situacao: 'gratuita', dias_para_vencer: null });
+    await admin.from('clientes').update({ gratuita: false }).eq('loja', 'bolos-da-marieta');
   });
 
   it('vê lojas desativadas (para poder reativar)', async () => {
@@ -214,6 +225,13 @@ describe('lojista logado (dono da chapa-do-tonho, painel /minha-loja)', () => {
     expect(acesso.error).not.toBeNull();
     const meus = await lojista.from('membros_loja').select('loja');
     expect(meus.data).toEqual([{ loja: 'chapa-do-tonho' }]);
+  });
+
+  it('NÃO consegue deixar a própria loja gratuita', async () => {
+    const r = await lojista.from('clientes').update({ gratuita: true }).eq('loja', 'chapa-do-tonho').select();
+    expect(r.error !== null || (r.data ?? []).length === 0).toBe(true);
+    const { data } = await admin.from('clientes').select('gratuita').eq('loja', 'chapa-do-tonho').single();
+    expect(data!.gratuita).toBe(false);
   });
 
   it('reordenar ignora itens de outra loja', async () => {
