@@ -88,7 +88,8 @@ const BotaoAdicionar = styled(Button)`
 `;
 
 function JanelaItem({ item, aberto, aoFechar }: { item: Item; aberto: boolean; aoFechar: () => void }) {
-  const { store } = useCardapio();
+  const { store, cardapio } = useCardapio();
+  const { textos } = cardapio.loja;
   const [quantidade, setQuantidade] = useState(1);
   const [observacao, setObservacao] = useState('');
   const [escolhas, setEscolhas] = useState(() => escolhasIniciais(item.opcoes));
@@ -166,12 +167,12 @@ function JanelaItem({ item, aberto, aoFechar }: { item: Item; aberto: boolean; a
               <span>Quantidade</span>
               <Stepper valor={quantidade} aoMudar={setQuantidade} />
             </div>
-            <Campo rotulo="Alguma observação?" htmlFor="observacao-item" opcional>
+            <Campo rotulo={textos.obsItemPergunta} htmlFor="observacao-item" opcional>
               <TextArea
                 id="observacao-item"
                 value={observacao}
                 onChange={(e) => setObservacao(e.target.value)}
-                placeholder="Ex.: um detalhe ou pedido especial"
+                placeholder={textos.obsItemExemplo || undefined}
                 maxLength={140}
                 autoSize={{ minRows: 1, maxRows: 4 }}
               />

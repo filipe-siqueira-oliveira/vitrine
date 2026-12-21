@@ -71,6 +71,9 @@ function hojeLocal() {
 
 export function FormularioFinalizacao({ loja, dados, erros, resumo, aoMudar, aoEnviar }: Props) {
   const { recebimentos, pagamentos } = opcoesDaLoja(loja);
+  const t = loja.textos;
+  // Texto de exemplo ou ajuda apagados pela loja: o campo aparece sem eles.
+  const ou = (texto: string) => texto || undefined;
   const recebimento = dados.recebimento ?? (recebimentos.length === 1 ? recebimentos[0] : null);
   const semPreco = resumo.subtotal === 0 && resumo.temACombinar && typeof resumo.taxaEntrega !== 'number';
 
@@ -117,12 +120,12 @@ export function FormularioFinalizacao({ loja, dados, erros, resumo, aoMudar, aoE
         <strong>{semPreco ? 'Total a combinar' : `Total ${formatarPreco(resumo.total)}`}</strong>
       </div>
 
-      <Campo rotulo="Seu nome" htmlFor="pedido-nome" erro={erros.nome}>
+      <Campo rotulo={t.nomePergunta} htmlFor="pedido-nome" erro={erros.nome}>
         <Input
           id="pedido-nome"
           value={dados.nome}
           onChange={(e) => aoMudar({ nome: e.target.value })}
-          placeholder="Como a loja pode te chamar?"
+          placeholder={ou(t.nomeExemplo)}
           autoComplete="name"
           enterKeyHint="next"
           maxLength={60}
@@ -133,7 +136,7 @@ export function FormularioFinalizacao({ loja, dados, erros, resumo, aoMudar, aoE
       {recebimentos.length > 1 && (
         <Escolha
           nome="recebimento"
-          rotulo="Como você quer receber?"
+          rotulo={t.receberPergunta}
           opcoes={opcoesRecebimento.filter((o) => recebimentos.includes(o.valor))}
           valor={dados.recebimento}
           aoMudar={(v) => aoMudar({ recebimento: v })}
@@ -152,12 +155,12 @@ export function FormularioFinalizacao({ loja, dados, erros, resumo, aoMudar, aoE
       )}
 
       {recebimento === 'entrega' && (
-        <Campo rotulo="Endereço de entrega" htmlFor="pedido-endereco" erro={erros.endereco} dica="Rua, número, bairro e complemento">
+        <Campo rotulo={t.enderecoPergunta} htmlFor="pedido-endereco" erro={erros.endereco} dica={ou(t.enderecoAjuda)}>
           <TextArea
             id="pedido-endereco"
             value={dados.endereco}
             onChange={(e) => aoMudar({ endereco: e.target.value })}
-            placeholder="Ex.: Rua das Flores, 120, Centro, apto 31"
+            placeholder={ou(t.enderecoExemplo)}
             autoComplete="street-address"
             maxLength={200}
             erro={!!erros.endereco}
@@ -177,7 +180,7 @@ export function FormularioFinalizacao({ loja, dados, erros, resumo, aoMudar, aoE
       {pagamentos.length > 0 && (
         <Escolha
           nome="pagamento"
-          rotulo="Como você vai pagar?"
+          rotulo={t.pagarPergunta}
           opcoes={opcoesPagamento.filter((o) => pagamentos.includes(o.valor))}
           valor={dados.pagamento}
           aoMudar={(v) => aoMudar({ pagamento: v })}
@@ -199,12 +202,12 @@ export function FormularioFinalizacao({ loja, dados, erros, resumo, aoMudar, aoE
       )}
 
       {dados.pagamento === 'dinheiro' && (
-        <Campo rotulo="Troco para quanto?" htmlFor="pedido-trocoPara" opcional erro={erros.trocoPara} dica="Deixe em branco se não precisar de troco.">
+        <Campo rotulo={t.trocoPergunta} htmlFor="pedido-trocoPara" opcional erro={erros.trocoPara} dica={ou(t.trocoAjuda)}>
           <Input
             id="pedido-trocoPara"
             inputMode="decimal"
             prefix="R$"
-            placeholder="Ex.: 100"
+            placeholder={ou(t.trocoExemplo)}
             defaultValue={dados.trocoPara ? String(dados.trocoPara).replace('.', ',') : ''}
             onChange={(e) => aoMudar({ trocoPara: lerValor(e.target.value) })}
             erro={!!erros.trocoPara}
@@ -213,7 +216,7 @@ export function FormularioFinalizacao({ loja, dados, erros, resumo, aoMudar, aoE
       )}
 
       {loja.pedeData && (
-        <Campo rotulo="Data desejada" htmlFor="pedido-data" opcional dica="A loja confirma a disponibilidade pelo WhatsApp.">
+        <Campo rotulo={t.dataPergunta} htmlFor="pedido-data" opcional dica={ou(t.dataAjuda)}>
           <DataInput
             id="pedido-data"
             min={hojeLocal()}
@@ -223,12 +226,12 @@ export function FormularioFinalizacao({ loja, dados, erros, resumo, aoMudar, aoE
         </Campo>
       )}
 
-      <Campo rotulo="Observações" htmlFor="pedido-observacoes" opcional>
+      <Campo rotulo={t.observacoesPergunta} htmlFor="pedido-observacoes" opcional>
         <TextArea
           id="pedido-observacoes"
           value={dados.observacoes}
           onChange={(e) => aoMudar({ observacoes: e.target.value })}
-          placeholder="Ex.: tocar o interfone 31"
+          placeholder={ou(t.observacoesExemplo)}
           maxLength={300}
         />
       </Campo>

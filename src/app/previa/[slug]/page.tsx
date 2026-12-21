@@ -9,8 +9,8 @@ import { EstiloTema } from '@/theme/EstiloTema';
 import { montarTema } from '@/theme/montarTema';
 
 /**
- * PRÉVIA DA APARÊNCIA: a página real da loja, com o estilo e as cores escolhidos no painel
- * ANTES de salvar (vêm no endereço: ?estilo=elegante&principal=%23000000&destaque=...).
+ * PRÉVIA DA APARÊNCIA: a página real da loja, com o estilo, as cores e o jeito de pedir
+ * escolhidos no painel ANTES de salvar (vêm no endereço: ?estilo=elegante&modo=direto&...).
  * Só abre para quem pode editar a loja e nunca vai para o Google.
  */
 export const metadata: Metadata = { title: 'Prévia', robots: { index: false, follow: false } };
@@ -42,12 +42,13 @@ export default async function PaginaPrevia({ params, searchParams }: Props) {
   const { loja } = r.cardapio;
   const aparencia = lerPrevia(await searchParams, {
     estilo: loja.estilo,
+    modo: loja.modoPedido,
     principal: loja.cores.principal,
     destaque: loja.cores.destaque,
   });
   const cores = { principal: aparencia.principal, destaque: aparencia.destaque };
   const tema = montarTema(cores);
-  const cardapio = { ...r.cardapio, loja: { ...loja, estilo: aparencia.estilo, cores } };
+  const cardapio = { ...r.cardapio, loja: { ...loja, estilo: aparencia.estilo, modoPedido: aparencia.modo, cores } };
 
   return (
     <>

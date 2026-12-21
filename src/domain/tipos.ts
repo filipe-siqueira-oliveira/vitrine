@@ -2,6 +2,7 @@
  * Tipos do domínio: o formato "limpo" dos dados que as telas usam.
  * (Os tipos crus do banco ficam em src/types/database.ts, gerados automaticamente.)
  */
+import type { TextosLoja } from './textos';
 
 export type ModoPedido = 'carrinho' | 'direto';
 
@@ -35,13 +36,15 @@ export interface Loja {
   pedeData: boolean;
   /** Prévia para vender: sem Google, com aviso de prévia e pedidos marcados como teste */
   demonstracao: boolean;
-  /** Modelos de mensagem da loja (null = usa o padrão) */
+  /** Modelos de mensagem da loja (null = usa o padrão; '' = sem mensagem) */
   mensagens: {
     item: string | null;
     pedidoInicio: string | null;
     pedidoFim: string | null;
     contato: string | null;
   };
+  /** Perguntas, textos de exemplo e ajudas dos campos (já com os padrões preenchidos) */
+  textos: TextosLoja;
 }
 
 /** Uma escolha dentro de um grupo de opções (ex.: "Mini espumante", + R$ 10). */

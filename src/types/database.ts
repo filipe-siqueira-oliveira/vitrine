@@ -127,14 +127,14 @@ isOneToOne: false
                   ]
                 },"lojas": {
                   Row: {
-                    "aceita_cartao": boolean,"aceita_dinheiro": boolean,"aceita_entrega": boolean,"aceita_pix": boolean,"aceita_retirada": boolean,"atualizado_em": string,"chave_pix": string | null,"cor_destaque": string | null,"cor_principal": string,"criado_em": string,"demonstracao": boolean,"descricao": string | null,"endereco": string | null,"estilo": Database["public"]['Enums']["estilo_visual"],"horario": string | null,"id": string,"instagram": string | null,"logo": string | null,"modo_pedido": Database["public"]['Enums']["modo_pedido"],"msg_contato": string | null,"msg_item": string | null,"msg_pedido_fim": string | null,"msg_pedido_inicio": string | null,"nome": string,"pede_data": boolean,"slug": string,"taxa_entrega": number | null,"whatsapp": string
+                    "aceita_cartao": boolean,"aceita_dinheiro": boolean,"aceita_entrega": boolean,"aceita_pix": boolean,"aceita_retirada": boolean,"atualizado_em": string,"chave_pix": string | null,"cor_destaque": string | null,"cor_principal": string,"criado_em": string,"demonstracao": boolean,"descricao": string | null,"endereco": string | null,"estilo": Database["public"]['Enums']["estilo_visual"],"horario": string | null,"id": string,"instagram": string | null,"logo": string | null,"modo_pedido": Database["public"]['Enums']["modo_pedido"],"msg_contato": string | null,"msg_item": string | null,"msg_pedido_fim": string | null,"msg_pedido_inicio": string | null,"nome": string,"pede_data": boolean,"slug": string,"taxa_entrega": number | null,"textos": NonNullable<Json>,"whatsapp": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "aceita_cartao"?: boolean,"aceita_dinheiro"?: boolean,"aceita_entrega"?: boolean,"aceita_pix"?: boolean,"aceita_retirada"?: boolean,"atualizado_em"?: string,"chave_pix"?: string | null,"cor_destaque"?: string | null,"cor_principal"?: string,"criado_em"?: string,"demonstracao"?: boolean,"descricao"?: string | null,"endereco"?: string | null,"estilo"?: Database["public"]['Enums']["estilo_visual"],"horario"?: string | null,"id"?: string,"instagram"?: string | null,"logo"?: string | null,"modo_pedido"?: Database["public"]['Enums']["modo_pedido"],"msg_contato"?: string | null,"msg_item"?: string | null,"msg_pedido_fim"?: string | null,"msg_pedido_inicio"?: string | null,"nome": string,"pede_data"?: boolean,"slug": string,"taxa_entrega"?: number | null,"whatsapp": string
+                    "aceita_cartao"?: boolean,"aceita_dinheiro"?: boolean,"aceita_entrega"?: boolean,"aceita_pix"?: boolean,"aceita_retirada"?: boolean,"atualizado_em"?: string,"chave_pix"?: string | null,"cor_destaque"?: string | null,"cor_principal"?: string,"criado_em"?: string,"demonstracao"?: boolean,"descricao"?: string | null,"endereco"?: string | null,"estilo"?: Database["public"]['Enums']["estilo_visual"],"horario"?: string | null,"id"?: string,"instagram"?: string | null,"logo"?: string | null,"modo_pedido"?: Database["public"]['Enums']["modo_pedido"],"msg_contato"?: string | null,"msg_item"?: string | null,"msg_pedido_fim"?: string | null,"msg_pedido_inicio"?: string | null,"nome": string,"pede_data"?: boolean,"slug": string,"taxa_entrega"?: number | null,"textos"?: NonNullable<Json>,"whatsapp": string
                   }
                   Update: {
-                    "aceita_cartao"?: boolean,"aceita_dinheiro"?: boolean,"aceita_entrega"?: boolean,"aceita_pix"?: boolean,"aceita_retirada"?: boolean,"atualizado_em"?: string,"chave_pix"?: string | null,"cor_destaque"?: string | null,"cor_principal"?: string,"criado_em"?: string,"demonstracao"?: boolean,"descricao"?: string | null,"endereco"?: string | null,"estilo"?: Database["public"]['Enums']["estilo_visual"],"horario"?: string | null,"id"?: string,"instagram"?: string | null,"logo"?: string | null,"modo_pedido"?: Database["public"]['Enums']["modo_pedido"],"msg_contato"?: string | null,"msg_item"?: string | null,"msg_pedido_fim"?: string | null,"msg_pedido_inicio"?: string | null,"nome"?: string,"pede_data"?: boolean,"slug"?: string,"taxa_entrega"?: number | null,"whatsapp"?: string
+                    "aceita_cartao"?: boolean,"aceita_dinheiro"?: boolean,"aceita_entrega"?: boolean,"aceita_pix"?: boolean,"aceita_retirada"?: boolean,"atualizado_em"?: string,"chave_pix"?: string | null,"cor_destaque"?: string | null,"cor_principal"?: string,"criado_em"?: string,"demonstracao"?: boolean,"descricao"?: string | null,"endereco"?: string | null,"estilo"?: Database["public"]['Enums']["estilo_visual"],"horario"?: string | null,"id"?: string,"instagram"?: string | null,"logo"?: string | null,"modo_pedido"?: Database["public"]['Enums']["modo_pedido"],"msg_contato"?: string | null,"msg_item"?: string | null,"msg_pedido_fim"?: string | null,"msg_pedido_inicio"?: string | null,"nome"?: string,"pede_data"?: boolean,"slug"?: string,"taxa_entrega"?: number | null,"textos"?: NonNullable<Json>,"whatsapp"?: string
                   }
                   Relationships: [
                     
@@ -199,10 +199,7 @@ isOneToOne: true
                 }
           }
           Functions: {
-            "definir_aparencia":
-{ Args: { "p_cor_destaque": string,"p_cor_principal": string,"p_estilo": Database["public"]['Enums']["estilo_visual"],"p_loja": string }; Returns: undefined
-                           },
-"eh_admin":
+            "eh_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "hoje_brasil":

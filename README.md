@@ -59,7 +59,7 @@ Você ──► /controle (login por link no e-mail) ──► pagamentos, ativa
 
 | Tabela | O que guarda | Pública? |
 |---|---|---|
-| `lojas` | perfil e configurações de cada cardápio (nome, cores, WhatsApp, modo, mensagens…) | sim, só lojas ativas |
+| `lojas` | perfil e configurações de cada cardápio (nome, cores, WhatsApp, modo, mensagens, textos do pedido…) | sim, só lojas ativas |
 | `categorias` | categorias de cada loja (opcional) | sim |
 | `itens` | itens do cardápio (só o nome é obrigatório) | sim, só os visíveis |
 | `clientes` | **seu controle**: ativo, mensalidade, vencimento, responsável, gratuita | **não** |
@@ -253,8 +253,10 @@ sem autorização.
 ### Dar ao lojista o painel dele (/minha-loja)
 
 Cada lojista pode editar o próprio cardápio pelo celular: preços, fotos, descrições, ordem dos
-itens, esgotado, promoções, categorias e os dados da loja (horário, endereço, WhatsApp, entrega,
-formas de pagamento e logo). Muda no cardápio na hora.
+itens, esgotado, promoções, categorias, os dados da loja (horário, endereço, WhatsApp, entrega,
+formas de pagamento e logo), a **aparência** (estilo, cores e jeito de pedir, com prévia) e as
+**mensagens e textos** (o que vai para o WhatsApp e as perguntas do pedido, com prévia). Muda no
+cardápio na hora.
 
 ```bash
 npm run lojista -- chapa-do-tonho email@do-lojista.com
@@ -268,9 +270,9 @@ pelo WhatsApp** com o link de entrada (`/entrar`), o e-mail e a senha. Outros us
 - **Tirar o acesso:** `npm run lojista -- chapa-do-tonho email@x.com --remover`
 - **Ver quem tem acesso:** `npm run lojista -- chapa-do-tonho`
 
-O que fica **só com você** (Table Editor): endereço da loja (slug), cores, modo de pedido, modelos
-de mensagem, a marcação de prévia e tudo de cobrança. O banco bloqueia o lojista nessas colunas,
-e ele nunca vê o seu controle nem as outras lojas.
+O que fica **só com você** (Table Editor e `/controle`): endereço da loja (slug), a marcação de
+prévia, ligar/desligar a loja e tudo de cobrança (mensalidade, "gratuita para sempre"). O banco
+bloqueia o lojista nessas colunas, e ele nunca vê o seu controle nem as outras lojas.
 
 **Você também usa o painel:** no `/controle`, cada loja tem o botão **Editar cardápio** (você, como
 administrador, edita todas). Bem mais fácil que o Table Editor para o dia a dia.
@@ -346,10 +348,23 @@ cliente escolhe **uma** em cada grupo. Uma escolha pode custar a mais (ex.: + R$
 - `disponivel` desmarcado → aparece como **Esgotado** e não pode ser pedido.
 - `visivel` desmarcado → **some** do cardápio, sem apagar.
 
-### Mudar as mensagens do WhatsApp
+### Mudar as mensagens do WhatsApp e os textos do pedido
 
-Tabela `lojas`, colunas abaixo. **Coluna vazia = usa a mensagem padrão** (definida em
-[`src/lib/whatsapp/mensagens-padrao.ts`](src/lib/whatsapp/mensagens-padrao.ts)).
+**Pelo painel (com prévia):** `/minha-loja/<loja>` → aba **Mensagens e textos**. O lojista também
+pode. Ao lado de cada mensagem aparece um balão do WhatsApp com um pedido de exemplo (montado com
+os itens da própria loja), mudando enquanto digita. Os botões **"+ nome da loja"**, **"+ nome do
+cliente"** etc. colocam a informação na mensagem; na tela ela aparece como `{nome da loja}` e no
+banco é gravada como `{loja}`.
+
+Na mesma aba ficam as **perguntas do pedido**: para cada campo (nome, entrega ou retirada,
+endereço, pagamento, troco, data, observações e a observação do item) dá para mudar a pergunta, o
+texto de exemplo (o cinza, dentro do campo) e a explicação embaixo dele, vendo o campo como o
+cliente vê. Ficam na coluna `textos` (só o que mudou; os padrões estão em
+[`src/domain/textos.ts`](src/domain/textos.ts)).
+
+**Pelo Table Editor:** tabela `lojas`, colunas abaixo. **Vazio (NULL) = usa a mensagem padrão**
+(definida em [`src/lib/whatsapp/mensagens-padrao.ts`](src/lib/whatsapp/mensagens-padrao.ts)).
+Texto vazio (`''`) = a loja não quer essa mensagem (ex.: sem o "Obrigado!" no fim).
 
 | Coluna | Quando é usada | Variáveis |
 |---|---|---|
@@ -364,7 +379,8 @@ Por exemplo, `Tenho interesse em: {item}[ - {preco}]` vira
 
 ### Trocar o modo de pedido
 
-Tabela `lojas` → coluna `modo_pedido`:
+**Pelo painel:** aba **Aparência** → "Como o cliente faz o pedido" (o lojista também pode).
+Ou na tabela `lojas` → coluna `modo_pedido`:
 
 - `carrinho`: o cliente monta o pedido, preenche um formulário curto e envia tudo formatado.
 - `direto`: cada item abre o WhatsApp com uma mensagem sobre aquele item. É bom para lojas "sob
@@ -376,10 +392,11 @@ combinar"), `aceita_pix`, `aceita_dinheiro`, `aceita_cartao`, `chave_pix` e `ped
 
 ### Escolher o estilo (vibrante ou elegante)
 
-**Pelo painel (com prévia):** entre em `/minha-loja/<loja>` → aba **Dados da loja** → seção
-**Aparência**, que só você vê. Escolha o estilo e as duas cores e veja a página real da loja ao lado,
-numa moldura de celular ou de computador, mudando a cada clique. Os clientes só veem a mudança
-quando você toca em **Colocar no ar**. "Desfazer" volta para o que está no ar.
+**Pelo painel (com prévia):** entre em `/minha-loja/<loja>` → aba **Aparência** (o lojista também
+pode). Escolha o estilo, as duas cores (tocando na paleta ou em "Escolher outra cor"; o código
+`#RRGGBB` fica em "Tenho o código da cor") e o jeito de pedir, e veja a página real da loja numa
+moldura de celular ou de computador, mudando a cada clique. Os clientes só veem a mudança quando
+você toca em **Colocar no ar**. "Desfazer" volta para o que está no ar.
 
 Também dá para trocar no Table Editor, na coluna `estilo` da tabela `lojas` (lista para escolher).
 Os dois estilos:
@@ -390,12 +407,11 @@ Os dois estilos:
   (como cardápio impresso), promoções em cartões discretos. A cor de destaque aparece só no
   essencial. Para doceria, confeitaria, café, bistrô, hamburgueria artesanal.
 
-As cores da loja valem para os dois. O lojista não consegue trocar o estilo pelo painel: só você.
-A demonstração `ponto-de-acucar` usa o elegante, e as outras, o vibrante.
+As cores da loja valem para os dois. A demonstração `ponto-de-acucar` usa o elegante, e as outras, o vibrante.
 
 ### Trocar as cores
 
-Tabela `lojas` → `cor_principal` (faixa do topo) e `cor_destaque` (botões, cupons, barra do pedido;
+Pelo painel, na aba **Aparência** (ver acima). Ou na tabela `lojas` → `cor_principal` (faixa do topo) e `cor_destaque` (botões, cupons, barra do pedido;
 vazio = usa a principal). Formato `#RRGGBB`, por exemplo `#E4572E`. O site calcula sozinho os
 temas claro e escuro e garante que o texto fique legível sobre qualquer cor.
 

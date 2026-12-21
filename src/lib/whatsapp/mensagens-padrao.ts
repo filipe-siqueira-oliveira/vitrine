@@ -2,7 +2,9 @@
  * MENSAGENS PADRÃO do WhatsApp (valem para todas as lojas).
  *
  * Cada loja pode ter a sua própria versão nas colunas msg_item, msg_pedido_inicio,
- * msg_pedido_fim e msg_contato da tabela `lojas`. Coluna vazia = usa a daqui.
+ * msg_pedido_fim e msg_contato da tabela `lojas` (o lojista muda pelo painel, na aba
+ * "Mensagens e textos"). Coluna null = usa a daqui; texto vazio = a loja não quer
+ * essa mensagem.
  *
  * Variáveis disponíveis:
  *   item           → {loja} {item} {preco} {categoria}

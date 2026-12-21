@@ -21,7 +21,9 @@ describe('validação e montagem do cardápio', () => {
     expect(r.cardapio!.secoes[0].itens.map((i) => i.nome)).toEqual(['A', 'B']);
     expect(r.cardapio!.loja.descricao).toBeNull();
     expect(r.cardapio!.loja.instagram).toBe('docesdaana');
-    expect(r.cardapio!.loja.mensagens.item).toBeNull();
+    // Mensagem vazia = a loja não quer essa mensagem (o painel grava null para usar a padrão).
+    expect(r.cardapio!.loja.mensagens.item).toBe('');
+    expect(r.cardapio!.loja.mensagens.pedidoInicio).toBeNull();
   });
 
   it('agrupa por categoria na ordem, esconde categorias vazias e junta os soltos em "Outros"', () => {

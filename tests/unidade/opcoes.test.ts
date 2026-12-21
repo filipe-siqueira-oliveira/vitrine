@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TEXTOS_PADRAO } from '@/domain/textos';
 import { deEdicao, paraEdicao } from '@/components/lojista/opcoesEdicao';
 import { esquemaItemEntrada } from '@/data/esquemas/lojista';
 import { validarCardapio } from '@/data/esquemas/validarCardapio';
@@ -118,7 +119,7 @@ const loja: Loja = {
   slug: 'catleia', nome: 'Catleia', descricao: null, logoUrl: null, cores: { principal: '#B4C6A5', destaque: '#6B1022' },
   whatsapp: '5562984230373', instagram: null, horario: null, endereco: null, modoPedido: 'carrinho', estilo: 'elegante',
   entrega: { aceitaEntrega: false, aceitaRetirada: true, taxa: null }, pagamento: { pix: true, dinheiro: false, cartao: false, chavePix: null },
-  pedeData: false, demonstracao: false, mensagens: { item: null, pedidoInicio: null, pedidoFim: null, contato: null },
+  pedeData: false, demonstracao: false, mensagens: { item: null, pedidoInicio: null, pedidoFim: null, contato: null }, textos: TEXTOS_PADRAO,
 };
 const cesta: Item = {
   id: 'c', nome: 'Cesta Pequena', descricao: null, categoria: null, fotoUrl: null, disponivel: true, emPromocao: false,

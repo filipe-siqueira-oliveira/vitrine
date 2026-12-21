@@ -195,19 +195,57 @@ describe('lojista logado (dono da chapa-do-tonho, painel /minha-loja)', () => {
   });
 
   it.each([
-    ['cores', { cor_principal: '#000000' }],
     ['endereço (slug)', { slug: 'roubado' }],
     ['marcação de prévia', { demonstracao: true }],
-    ['modo de pedido', { modo_pedido: 'direto' }],
-    ['modelos de mensagem', { msg_item: 'oi' }],
   ])('NÃO altera %s da própria loja (só você, pelo Table Editor)', async (_rotulo, campos) => {
     const r = await lojista.from('lojas').update(campos).eq('slug', 'chapa-do-tonho');
     expect(r.error?.code).toBe('42501');
   });
 
+  it('muda aparência, jeito de pedir, mensagens e textos da própria loja', async () => {
+    const colunas = 'estilo, cor_principal, cor_destaque, modo_pedido, msg_item, msg_pedido_inicio, msg_pedido_fim, msg_contato, textos';
+    const antes = (await admin.from('lojas').select(colunas).eq('slug', 'chapa-do-tonho').single()).data!;
+    const novo = {
+      estilo: 'elegante' as const,
+      cor_principal: '#112233',
+      cor_destaque: '#445566',
+      modo_pedido: 'direto' as const,
+      msg_item: 'Quero {item}',
+      msg_pedido_inicio: 'Oi, {loja}!',
+      msg_pedido_fim: '',
+      msg_contato: 'Dúvida',
+      textos: { nomeExemplo: 'Nome e sobrenome' },
+    };
+    try {
+      const r = await lojista.from('lojas').update(novo).eq('slug', 'chapa-do-tonho').select(colunas);
+      expect(r.error).toBeNull();
+      expect(r.data).toEqual([novo]);
+    } finally {
+      await admin.from('lojas').update(antes).eq('slug', 'chapa-do-tonho');
+    }
+  });
+
+  it('textos e mensagens fora do formato são recusados pelo banco', async () => {
+    const lista = await lojista.from('lojas').update({ textos: ['x'] }).eq('slug', 'chapa-do-tonho');
+    expect(lista.error?.code).toBe('23514');
+    const longa = await lojista.from('lojas').update({ msg_contato: 'a'.repeat(1001) }).eq('slug', 'chapa-do-tonho');
+    expect(longa.error?.code).toBe('23514');
+    const cor = await lojista.from('lojas').update({ cor_principal: 'vermelho' }).eq('slug', 'chapa-do-tonho');
+    expect(cor.error?.code).toBe('23514');
+  });
+
   it('NÃO altera outra loja, NÃO apaga a própria e NÃO cria lojas', async () => {
     const outra = await lojista.from('lojas').update({ descricao: 'Hackeado' }).eq('slug', 'ponto-de-acucar').select();
     expect(outra.error !== null || (outra.data ?? []).length === 0).toBe(true);
+    const aparencia = await lojista
+      .from('lojas')
+      .update({ cor_principal: '#000000', modo_pedido: 'direto', msg_contato: 'Hackeado', textos: { nomePergunta: 'Hackeado' } })
+      .eq('slug', 'ponto-de-acucar')
+      .select();
+    expect(aparencia.error !== null || (aparencia.data ?? []).length === 0).toBe(true);
+    const { data: alheia } = await admin.from('lojas').select('msg_contato, textos').eq('slug', 'ponto-de-acucar').single();
+    expect(alheia!.msg_contato).not.toBe('Hackeado');
+    expect(alheia!.textos).not.toEqual({ nomePergunta: 'Hackeado' });
     const apagar = await lojista.from('lojas').delete().eq('slug', 'chapa-do-tonho');
     expect(apagar.error).not.toBeNull();
     const criar = await lojista.from('lojas').insert({ slug: 'loja-falsa', nome: 'Falsa', whatsapp: '5511900000009' });
@@ -252,37 +290,29 @@ describe('lojista logado (dono da chapa-do-tonho, painel /minha-loja)', () => {
   });
 });
 
-describe('aparência (estilo e cores) pelo painel', () => {
-  const args = { p_loja: 'chapa-do-tonho', p_estilo: 'elegante', p_cor_principal: '#112233', p_cor_destaque: '' };
-  let original: { estilo: string; cor_principal: string; cor_destaque: string | null };
+describe('aparência (estilo e cores) por quem não é dono', () => {
+  let original: { estilo: string; cor_principal: string };
 
   beforeAll(async () => {
-    original = (await admin.from('lojas').select('estilo, cor_principal, cor_destaque').eq('slug', 'chapa-do-tonho').single()).data!;
-  });
-  afterAll(async () => {
-    await admin.from('lojas').update(original).eq('slug', 'chapa-do-tonho');
+    original = (await admin.from('lojas').select('estilo, cor_principal').eq('slug', 'chapa-do-tonho').single()).data!;
   });
 
   it('visitante e usuário comum NÃO conseguem mudar', async () => {
-    expect((await visitante.rpc('definir_aparencia', args)).error).not.toBeNull();
-    expect((await comum.rpc('definir_aparencia', args)).error?.code).toBe('42501');
+    const mudanca = { estilo: 'elegante' as const, cor_principal: '#112233' };
+    expect((await visitante.from('lojas').update(mudanca).eq('slug', 'chapa-do-tonho')).error?.code).toBe('42501');
+    const comumMuda = await comum.from('lojas').update(mudanca).eq('slug', 'chapa-do-tonho').select();
+    expect(comumMuda.error !== null || (comumMuda.data ?? []).length === 0).toBe(true);
+    const { data } = await admin.from('lojas').select('estilo, cor_principal').eq('slug', 'chapa-do-tonho').single();
+    expect(data).toEqual(original);
   });
 
-  it('dono da loja também NÃO (só o administrador)', async () => {
-    const { data, error } = await admin.auth.admin.createUser({ email: `rls-dono-ap-${Date.now()}@teste.local`, password: SENHA, email_confirm: true });
-    if (error) throw error;
-    ids.push(data.user.id);
-    await admin.from('membros_loja').insert({ user_id: data.user.id, loja: 'chapa-do-tonho' });
-    const dono = createClient(url, chavePublica, opcoes);
-    await dono.auth.signInWithPassword({ email: data.user.email!, password: SENHA });
-    expect((await dono.rpc('definir_aparencia', args)).error?.code).toBe('42501');
-    const { data: loja } = await admin.from('lojas').select('estilo').eq('slug', 'chapa-do-tonho').single();
-    expect(loja!.estilo).toBe(original.estilo);
-  });
-
-  it('administrador muda estilo e cores (destaque vazio = usa a principal)', async () => {
-    expect((await administrador.rpc('definir_aparencia', args)).error).toBeNull();
-    const { data } = await admin.from('lojas').select('estilo, cor_principal, cor_destaque').eq('slug', 'chapa-do-tonho').single();
-    expect(data).toEqual({ estilo: 'elegante', cor_principal: '#112233', cor_destaque: null });
+  it('a função antiga, que só o administrador usava, não existe mais', async () => {
+    const r = await administrador.rpc('definir_aparencia' as never, {
+      p_loja: 'chapa-do-tonho',
+      p_estilo: 'elegante',
+      p_cor_principal: '#112233',
+      p_cor_destaque: '',
+    } as never);
+    expect(r.error).not.toBeNull();
   });
 });

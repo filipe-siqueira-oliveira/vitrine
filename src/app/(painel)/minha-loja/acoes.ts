@@ -13,12 +13,14 @@ import {
   esquemaCategoriaEntrada,
   esquemaDadosLoja,
   esquemaItemEntrada,
+  esquemaMensagensTextos,
   esquemaSenha,
   NOME_ARQUIVO,
   primeiroErro,
   type CategoriaEntrada,
   type DadosLojaEntrada,
   type ItemEntrada,
+  type MensagensTextosEntrada,
 } from '@/data/esquemas/lojista';
 
 export type ResultadoAcao = { ok: true } | { ok: false; erro: string };
@@ -205,29 +207,58 @@ export async function definirLogo(loja: string, arquivo: string | null): Promise
   return { ok: true };
 }
 
-/* --------------------------- APARÊNCIA (só admin) --------------------------- */
+/* ---------------------- APARÊNCIA E JEITO DE PEDIR ---------------------- */
 
+const COR = /^#[0-9A-Fa-f]{6}$/;
 const esquemaAparencia = z.object({
   estilo: z.enum(['vibrante', 'elegante']),
-  principal: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Cor principal inválida (use #RRGGBB).'),
-  destaque: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Cor de destaque inválida (use #RRGGBB).').nullable(),
+  principal: z.string().regex(COR, 'Escolha a cor principal de novo.'),
+  destaque: z.string().regex(COR, 'Escolha a cor de destaque de novo.').nullable(),
+  modoPedido: z.enum(['carrinho', 'direto']),
 });
 
-/** Estilo e cores da loja. A função do banco confere se quem chama é administrador. */
+/** Estilo, cores e jeito de pedir (carrinho ou direto no WhatsApp). */
 export async function salvarAparencia(loja: string, entrada: z.input<typeof esquemaAparencia>): Promise<ResultadoAcao> {
   const dados = esquemaAparencia.safeParse(entrada);
   if (!dados.success) return falha(primeiroErro(dados.error));
-  if (!SLUG_VALIDO.test(loja)) return falha('Loja inválida.');
-  const { supabase, admin } = await sessaoAdmin();
-  if (!admin) return falha('Só o administrador muda a aparência da loja.');
-  const { error } = await supabase.rpc('definir_aparencia', {
-    p_loja: loja,
-    p_estilo: dados.data.estilo,
-    p_cor_principal: dados.data.principal.toUpperCase(),
-    p_cor_destaque: dados.data.destaque?.toUpperCase() ?? '',
-  });
+  const supabase = await acessar(loja);
+  if (!supabase) return SESSAO_EXPIRADA;
+  const d = dados.data;
+  const { error } = await supabase
+    .from('lojas')
+    .update({
+      estilo: d.estilo,
+      cor_principal: d.principal.toUpperCase(),
+      cor_destaque: d.destaque?.toUpperCase() ?? null,
+      modo_pedido: d.modoPedido,
+    })
+    .eq('slug', loja);
   if (error) return falha(mensagemDoBanco(error));
   atualizar(loja, true);
+  return { ok: true };
+}
+
+/* ---------------------------- MENSAGENS E TEXTOS ---------------------------- */
+
+/** Grava as mensagens do WhatsApp e os textos dos campos. Igual ao padrão = segue o padrão. */
+export async function salvarMensagensETextos(loja: string, entrada: MensagensTextosEntrada): Promise<ResultadoAcao> {
+  const dados = esquemaMensagensTextos.safeParse(entrada);
+  if (!dados.success) return falha(primeiroErro(dados.error));
+  const supabase = await acessar(loja);
+  if (!supabase) return SESSAO_EXPIRADA;
+  const { mensagens: m, textos } = dados.data;
+  const { error } = await supabase
+    .from('lojas')
+    .update({
+      msg_pedido_inicio: m.pedidoInicio,
+      msg_pedido_fim: m.pedidoFim,
+      msg_contato: m.contato,
+      msg_item: m.item,
+      textos,
+    })
+    .eq('slug', loja);
+  if (error) return falha(mensagemDoBanco(error));
+  atualizar(loja);
   return { ok: true };
 }
 

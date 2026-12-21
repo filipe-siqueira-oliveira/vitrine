@@ -1,6 +1,6 @@
 'use client';
 /** Moldura do painel do lojista: nome da loja, situação, atalhos e as abas. */
-import { ExternalLink, LogOut, Store } from 'lucide-react';
+import { ExternalLink, LayoutList, LogOut, MessageCircle, Palette, ShoppingBag, Store } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -53,18 +53,22 @@ const Situacao = styled.p<{ $tom: 'sucesso' | 'perigo' | 'aviso' }>`
   a { display: inline-flex; align-items: center; gap: 4px; color: inherit; font-weight: 600; text-underline-offset: 3px; }
 `;
 
+/* No celular as abas quebram em duas linhas (cada linha ocupa a largura toda). */
 const Abas = styled.nav`
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 4px;
   margin: 20px 0 18px;
   padding: 4px;
-  border-radius: ${({ theme }) => theme.raio.pilula};
+  border-radius: 22px;
   background: ${({ theme }) => theme.cor.superficieAfundada};
 
   a {
-    flex: 1;
-    display: grid;
-    place-items: center;
+    flex: 1 1 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     min-height: 40px;
     padding: 0 10px;
     border-radius: ${({ theme }) => theme.raio.pilula};
@@ -100,9 +104,11 @@ export function EstruturaLojista({ loja, situacao, admin, children }: Props) {
   const caminho = usePathname();
   const base = `/minha-loja/${loja.slug}`;
   const abas = [
-    { href: base, rotulo: 'Itens' },
-    { href: `${base}/categorias`, rotulo: 'Categorias' },
-    { href: `${base}/dados`, rotulo: 'Dados da loja' },
+    { href: base, rotulo: 'Itens', icone: ShoppingBag },
+    { href: `${base}/categorias`, rotulo: 'Categorias', icone: LayoutList },
+    { href: `${base}/dados`, rotulo: 'Dados da loja', icone: Store },
+    { href: `${base}/aparencia`, rotulo: 'Aparência', icone: Palette },
+    { href: `${base}/mensagens`, rotulo: 'Mensagens e textos', icone: MessageCircle },
   ];
   const noAr = situacao === 'ativa';
 
@@ -143,6 +149,7 @@ export function EstruturaLojista({ loja, situacao, admin, children }: Props) {
       <Abas aria-label="Seções do painel">
         {abas.map((a) => (
           <Link key={a.href} href={a.href} aria-current={caminho === a.href ? 'page' : undefined}>
+            <a.icone size={16} aria-hidden />
             {a.rotulo}
           </Link>
         ))}

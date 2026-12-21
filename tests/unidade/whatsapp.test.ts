@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TEXTOS_PADRAO } from '@/domain/textos';
 import { calcularPedido, chaveDaLinha, validarDadosCliente, type DadosCliente } from '@/domain/pedido';
 import type { Item, Loja } from '@/domain/tipos';
 import { formatarPreco } from '@/lib/formatar';
@@ -24,6 +25,7 @@ const loja: Loja = {
   pedeData: false,
   demonstracao: false,
   mensagens: { item: null, pedidoInicio: null, pedidoFim: null, contato: null },
+  textos: TEXTOS_PADRAO,
 };
 
 const item = (id: string, nome: string, preco: number | null, extra: Partial<Item> = {}): Item => ({

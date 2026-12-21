@@ -1,6 +1,7 @@
 'use client';
 /** Aba "Dados da loja": logo, informações do topo, WhatsApp, entrega, pagamento e senha. */
 import { KeyRound } from 'lucide-react';
+import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import styled from 'styled-components';
 import { definirLogo, salvarDadosLoja, trocarSenha } from '@/app/(painel)/minha-loja/acoes';
@@ -10,7 +11,6 @@ import type { LojaEditavel } from '@/data/repositorios/lojista';
 import { formatarTelefone, lerValor } from '@/lib/formatar';
 import { urlDaFoto } from '@/lib/fotos';
 import { enviarImagem } from '@/lib/imagens/enviarFoto';
-import { AparenciaLoja } from './AparenciaLoja';
 import { CampoFoto, type MudancaFoto } from './CampoFoto';
 import { CorpoJanela, LinhaSwitch, precoParaCampo } from './comum';
 
@@ -101,11 +101,9 @@ function TrocarSenha({ aoFechar }: { aoFechar: () => void }) {
 interface Props {
   loja: LojaEditavel;
   email: string;
-  /** Administrador vê também a seção "Aparência" (estilo e cores, com prévia) */
-  admin: boolean;
 }
 
-export function FormularioDadosLoja({ loja, email, admin }: Props) {
+export function FormularioDadosLoja({ loja, email }: Props) {
   const carrinho = loja.modo_pedido === 'carrinho';
 
   const [nome, setNome] = useState(loja.nome);
@@ -173,10 +171,6 @@ export function FormularioDadosLoja({ loja, email, admin }: Props) {
 
   return (
     <>
-      {admin && (
-        // A chave muda quando a aparência salva muda: a seção recomeça com os valores novos.
-        <AparenciaLoja key={`${loja.estilo}-${loja.cor_principal}-${loja.cor_destaque}`} loja={loja} />
-      )}
       <Secao aria-labelledby="sec-logo">
         <h2 id="sec-logo">Logo</h2>
         <CampoFoto tipo="logo" urlAtual={urlDaFoto(loja.slug, loja.logo)} mudanca={logo} aoMudar={setLogo} rotuloEscolher="Escolher logo" />
@@ -225,6 +219,17 @@ export function FormularioDadosLoja({ loja, email, admin }: Props) {
             <Input id="loja-whatsapp" inputMode="tel" autoComplete="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="(11) 98888-7777" />
           </Campo>
         </Secao>
+
+        {!carrinho && (
+          <Secao aria-labelledby="sec-sem-carrinho">
+            <h2 id="sec-sem-carrinho">Entrega e pagamento</h2>
+            <p>
+              Seu cardápio está no jeito <strong>“Direto no WhatsApp”</strong>: o cliente fala com você pelo WhatsApp e vocês
+              combinam entrega e pagamento por lá. Para o cliente escolher isso no próprio cardápio, mude para{' '}
+              <strong>“Carrinho”</strong> em <Link href={`/minha-loja/${loja.slug}/aparencia`}>Aparência</Link>.
+            </p>
+          </Secao>
+        )}
 
         {carrinho && (
           <Secao aria-labelledby="sec-entrega">

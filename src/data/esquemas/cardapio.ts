@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { precosNoCardapio } from '@/domain/promocao';
+import { textosDaLoja } from '@/domain/textos';
 import type { Item, Loja } from '@/domain/tipos';
 import { urlDaFoto } from '@/lib/fotos';
 import { esquemaOpcoes } from './opcoes';
@@ -17,6 +18,12 @@ const textoOpcional = z
     const t = v?.trim();
     return t ? t : null;
   });
+
+/** Modelo de mensagem: null = usa o padrão; vazio = a loja não quer essa mensagem. */
+const modeloMensagem = z
+  .string()
+  .nullish()
+  .transform((v) => (v === null || v === undefined ? null : v.trim()));
 
 const precoOpcional = z
   .number({ error: 'precisa ser um número (ex: 24.90)' })
@@ -49,10 +56,12 @@ export const esquemaLoja = z
     chave_pix: textoOpcional,
     pede_data: z.boolean(),
     demonstracao: z.boolean().default(false),
-    msg_item: textoOpcional,
-    msg_pedido_inicio: textoOpcional,
-    msg_pedido_fim: textoOpcional,
-    msg_contato: textoOpcional,
+    msg_item: modeloMensagem,
+    msg_pedido_inicio: modeloMensagem,
+    msg_pedido_fim: modeloMensagem,
+    msg_contato: modeloMensagem,
+    // Texto inválido não derruba a página: vale o padrão.
+    textos: z.unknown().optional().transform(textosDaLoja),
   })
   .transform(
     (l): Loja => ({
@@ -77,6 +86,7 @@ export const esquemaLoja = z
         pedidoFim: l.msg_pedido_fim,
         contato: l.msg_contato,
       },
+      textos: l.textos,
     }),
   );
 
