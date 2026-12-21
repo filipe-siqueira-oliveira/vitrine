@@ -211,7 +211,8 @@ export function EstruturaLojista({ loja, situacao, admin, children }: Props) {
         {atual && <ParaQueServe>{atual.serve}</ParaQueServe>}
 
         {children}
-        <Avisos />
+        {/* No alto: embaixo ficam o botão "Ver como fica" e as barras de salvar */}
+        <Avisos noTopo />
       </PaginaPainel>
     </ProvedorPendencias>
   );

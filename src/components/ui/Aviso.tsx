@@ -28,12 +28,21 @@ const entrar = keyframes`
   from { opacity: 0; transform: translateY(12px) scale(0.96); }
   to { opacity: 1; transform: none; }
 `;
+const descer = keyframes`
+  from { opacity: 0; transform: translateY(-12px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+`;
 
-const Regiao = styled.div<{ $acimaDaBarra: boolean }>`
+type Lugar = 'baixo' | 'acimaDaBarra' | 'topo';
+
+const Regiao = styled.div<{ $lugar: Lugar }>`
   position: fixed;
   left: 0;
   right: 0;
-  bottom: calc(env(safe-area-inset-bottom) + ${({ $acimaDaBarra }) => ($acimaDaBarra ? '88px' : '24px')});
+  ${({ $lugar }) =>
+    $lugar === 'topo'
+      ? 'top: calc(env(safe-area-inset-top) + 16px);'
+      : `bottom: calc(env(safe-area-inset-bottom) + ${$lugar === 'acimaDaBarra' ? '88px' : '24px'});`}
   z-index: ${({ theme }) => theme.z.toast};
   display: flex;
   justify-content: center;
@@ -41,7 +50,7 @@ const Regiao = styled.div<{ $acimaDaBarra: boolean }>`
   padding: 0 16px;
 `;
 
-const Bolha = styled.div`
+const Bolha = styled.div<{ $topo: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -53,7 +62,7 @@ const Bolha = styled.div`
   font-size: ${({ theme }) => theme.texto.sm};
   font-weight: 600;
   box-shadow: 0 10px 30px -10px ${({ theme }) => theme.cor.sombra};
-  animation: ${entrar} ${({ theme }) => theme.duracao.media} ${({ theme }) => theme.curva.mola};
+  animation: ${({ $topo }) => ($topo ? descer : entrar)} ${({ theme }) => theme.duracao.media} ${({ theme }) => theme.curva.mola};
 
   span {
     overflow: hidden;
@@ -69,16 +78,20 @@ function assinar(f: () => void) {
   };
 }
 
-export function Avisos({ acimaDaBarra = false }: { acimaDaBarra?: boolean }) {
+/**
+ * `acimaDaBarra`: sobe para não cobrir uma barra fixa no rodapé.
+ * `noTopo`: aparece no alto da tela (no painel, onde o rodapé tem botões e barras de salvar).
+ */
+export function Avisos({ acimaDaBarra = false, noTopo = false }: { acimaDaBarra?: boolean; noTopo?: boolean }) {
   const aviso = useSyncExternalStore(
     assinar,
     () => atual,
     () => null,
   );
   return (
-    <Regiao $acimaDaBarra={acimaDaBarra} role="status" aria-live="polite">
+    <Regiao $lugar={noTopo ? 'topo' : acimaDaBarra ? 'acimaDaBarra' : 'baixo'} role="status" aria-live="polite">
       {aviso && (
-        <Bolha key={aviso.id}>
+        <Bolha key={aviso.id} $topo={noTopo}>
           <CircleCheck size={18} aria-hidden />
           <span>{aviso.texto}</span>
         </Bolha>
