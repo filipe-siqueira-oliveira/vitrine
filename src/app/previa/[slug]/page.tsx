@@ -1,16 +1,16 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import { PaginaCardapio } from '@/components/cardapio/PaginaCardapio';
+import { PreviaViva } from '@/components/cardapio/PreviaViva';
 import { PaginaNeutra } from '@/components/neutro/PaginaNeutra';
-import { carregarLoja, SLUG_VALIDO } from '@/data/repositorios/cardapio';
+import { carregarLinhaLoja, SLUG_VALIDO } from '@/data/repositorios/cardapio';
 import { sessaoAdmin } from '@/data/repositorios/controle';
+import type { EstiloVisual, ModoPedido } from '@/domain/tipos';
 import { lerPrevia } from '@/lib/previa';
-import { EstiloTema } from '@/theme/EstiloTema';
-import { montarTema } from '@/theme/montarTema';
 
 /**
- * PRÉVIA DA APARÊNCIA: a página real da loja, com o estilo, as cores e o jeito de pedir
- * escolhidos no painel ANTES de salvar (vêm no endereço: ?estilo=elegante&modo=direto&...).
+ * PRÉVIA DO PAINEL: a página real da loja, mostrando o que está sendo editado ANTES de salvar.
+ * Ela fica num iframe do /minha-loja e recebe o rascunho por postMessage (ver PreviaViva).
+ * Também aceita estilo, cores e jeito de pedir no endereço (?estilo=elegante&modo=direto&...).
  * Só abre para quem pode editar a loja e nunca vai para o Google.
  */
 export const metadata: Metadata = { title: 'Prévia', robots: { index: false, follow: false } };
@@ -29,7 +29,7 @@ export default async function PaginaPrevia({ params, searchParams }: Props) {
   const { data: pode } = await supabase.rpc('pode_editar_loja', { p_loja: slug });
   if (pode !== true) notFound();
 
-  const r = await carregarLoja(slug);
+  const r = await carregarLinhaLoja(slug);
   if (r.situacao !== 'ativa') {
     return (
       <PaginaNeutra
@@ -39,21 +39,16 @@ export default async function PaginaPrevia({ params, searchParams }: Props) {
     );
   }
 
-  const { loja } = r.cardapio;
+  const l = r.linha;
   const aparencia = lerPrevia(await searchParams, {
-    estilo: loja.estilo,
-    modo: loja.modoPedido,
-    principal: loja.cores.principal,
-    destaque: loja.cores.destaque,
+    estilo: (l.estilo as EstiloVisual) ?? 'vibrante',
+    modo: (l.modo_pedido as ModoPedido) ?? 'carrinho',
+    principal: String(l.cor_principal),
+    destaque: (l.cor_destaque as string | null) ?? null,
   });
-  const cores = { principal: aparencia.principal, destaque: aparencia.destaque };
-  const tema = montarTema(cores);
-  const cardapio = { ...r.cardapio, loja: { ...loja, estilo: aparencia.estilo, modoPedido: aparencia.modo, cores } };
+  const inicial = {
+    loja: { estilo: aparencia.estilo, modo_pedido: aparencia.modo, cor_principal: aparencia.principal, cor_destaque: aparencia.destaque },
+  };
 
-  return (
-    <>
-      <EstiloTema tema={tema} loja estilo={aparencia.estilo} />
-      <PaginaCardapio cardapio={cardapio} tema={tema} />
-    </>
-  );
+  return <PreviaViva linha={l} inicial={inicial} />;
 }

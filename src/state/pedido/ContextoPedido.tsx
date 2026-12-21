@@ -20,8 +20,16 @@ interface ValorContexto {
 
 const Contexto = createContext<ValorContexto | null>(null);
 
-export function ProvedorPedido({ cardapio, tema, children }: { cardapio: Cardapio; tema: TemaCompleto; children: ReactNode }) {
-  const [store] = useState(() => criarStorePedido(cardapio.loja.slug));
+interface PropsProvedor {
+  cardapio: Cardapio;
+  tema: TemaCompleto;
+  /** Prévia do painel: o pedido de teste fica guardado à parte, sem misturar com o de verdade */
+  previa?: boolean;
+  children: ReactNode;
+}
+
+export function ProvedorPedido({ cardapio, tema, previa = false, children }: PropsProvedor) {
+  const [store] = useState(() => criarStorePedido(previa ? `${cardapio.loja.slug}:previa` : cardapio.loja.slug));
   const [carregado, setCarregado] = useState(false);
 
   useEffect(() => {

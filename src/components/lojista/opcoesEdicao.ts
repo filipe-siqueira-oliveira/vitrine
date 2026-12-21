@@ -2,7 +2,7 @@
  * Conversão entre as opções do item (como ficam no banco) e os campos de texto da janela de
  * edição do painel. Sem tela, para dar para testar.
  */
-import { esquemaOpcoes } from '@/data/esquemas/opcoes';
+import { esquemaOpcoes, LIMITES_OPCOES } from '@/data/esquemas/opcoes';
 import type { GrupoOpcoes } from '@/domain/tipos';
 import { lerValor } from '@/lib/formatar';
 
@@ -52,4 +52,30 @@ export function deEdicao(grupos: GrupoEmEdicao[]): { ok: true; opcoes: GrupoOpco
     opcoes.push({ titulo: g.titulo.trim(), escolhas });
   }
   return { ok: true, opcoes };
+}
+
+/**
+ * Para a PRÉVIA, enquanto a pessoa ainda digita: fica só o que já está completo (grupo com
+ * nome e escolhas com nome, sem repetidos). Assim o item não some da prévia no meio da digitação.
+ */
+export function opcoesParaPrevia(grupos: GrupoEmEdicao[]): GrupoOpcoes[] {
+  const titulos = new Set<string>();
+  const opcoes: GrupoOpcoes[] = [];
+  for (const g of grupos) {
+    const titulo = g.titulo.trim().slice(0, LIMITES_OPCOES.titulo);
+    if (!titulo || titulos.has(titulo.toLowerCase())) continue;
+    const nomes = new Set<string>();
+    const escolhas = [];
+    for (const e of g.escolhas) {
+      const nome = e.nome.trim().slice(0, LIMITES_OPCOES.nome);
+      if (!nome || nomes.has(nome.toLowerCase())) continue;
+      nomes.add(nome.toLowerCase());
+      escolhas.push({ nome, acrescimo: (e.acrescimo.trim() && lerValor(e.acrescimo)) || 0 });
+    }
+    if (!escolhas.length) continue;
+    titulos.add(titulo.toLowerCase());
+    opcoes.push({ titulo, escolhas: escolhas.slice(0, LIMITES_OPCOES.escolhas) });
+  }
+  const r = esquemaOpcoes.safeParse(opcoes.slice(0, LIMITES_OPCOES.grupos));
+  return r.success ? r.data : [];
 }

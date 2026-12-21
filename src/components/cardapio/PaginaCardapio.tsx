@@ -1,7 +1,7 @@
 'use client';
 /** Monta a página pública da loja. */
 import dynamic from 'next/dynamic';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import styled from 'styled-components';
 import { Avisos } from '@/components/ui';
 import { BarraPedido } from '@/components/pedido/BarraPedido';
@@ -159,10 +159,19 @@ function Estrutura() {
   );
 }
 
-export function PaginaCardapio({ cardapio, tema }: { cardapio: Cardapio; tema: TemaCompleto }) {
+interface Props {
+  cardapio: Cardapio;
+  tema: TemaCompleto;
+  /** Prévia do painel: pedido de teste guardado à parte; `children` controla o que a prévia mostra */
+  previa?: boolean;
+  children?: ReactNode;
+}
+
+export function PaginaCardapio({ cardapio, tema, previa = false, children }: Props) {
   return (
-    <ProvedorPedido cardapio={cardapio} tema={tema}>
+    <ProvedorPedido cardapio={cardapio} tema={tema} previa={previa}>
       <Estrutura />
+      {children}
     </ProvedorPedido>
   );
 }

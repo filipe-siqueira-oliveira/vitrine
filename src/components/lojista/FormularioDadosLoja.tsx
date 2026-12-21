@@ -11,7 +11,9 @@ import type { LojaEditavel } from '@/data/repositorios/lojista';
 import { formatarTelefone, lerValor } from '@/lib/formatar';
 import { urlDaFoto } from '@/lib/fotos';
 import { enviarImagem } from '@/lib/imagens/enviarFoto';
+import type { RascunhoPrevia } from '@/lib/previa';
 import { CampoFoto, type MudancaFoto } from './CampoFoto';
+import { ComPrevia } from './ComPrevia';
 import { CorpoJanela, LinhaSwitch, precoParaCampo } from './comum';
 
 const Secao = styled.section`
@@ -127,6 +129,29 @@ export function FormularioDadosLoja({ loja, email }: Props) {
   const [salvandoLogo, iniciarLogo] = useTransition();
   const [trocandoSenha, setTrocandoSenha] = useState(false);
 
+  // Prévia: o topo do cardápio (nome, logo, horário…) ou, mexendo em entrega e pagamento,
+  // o formulário do pedido.
+  const [foco, setFoco] = useState<'topo' | 'pedido'>('topo');
+  const focar = (tipo: 'topo' | 'pedido') => ({ onFocus: () => setFoco(tipo), onPointerDown: () => setFoco(tipo) });
+  const rascunho: RascunhoPrevia = {
+    loja: {
+      nome: nome.trim() || 'Nome da loja',
+      descricao,
+      horario,
+      endereco,
+      instagram,
+      aceita_entrega: aceitaEntrega,
+      aceita_retirada: aceitaRetirada,
+      taxa_entrega: taxa.trim() ? lerValor(taxa) : null,
+      aceita_pix: aceitaPix,
+      aceita_dinheiro: aceitaDinheiro,
+      aceita_cartao: aceitaCartao,
+      chave_pix: chavePix,
+      pede_data: pedeData,
+    },
+    ...(logo.tipo === 'nova' ? { logoUrl: logo.imagem.previa } : logo.tipo === 'remover' ? { logoUrl: null } : {}),
+  };
+
   const salvar = () => {
     const valorTaxa = lerValor(taxa);
     if (taxa.trim() && valorTaxa === null) return setErro('A taxa de entrega não está certa. Ex: 6,00.');
@@ -170,8 +195,8 @@ export function FormularioDadosLoja({ loja, email }: Props) {
     });
 
   return (
-    <>
-      <Secao aria-labelledby="sec-logo">
+    <ComPrevia previa={{ loja: loja.slug, rascunho, foco: { tipo: foco } }} comBarraSalvar>
+      <Secao aria-labelledby="sec-logo" {...focar('topo')}>
         <h2 id="sec-logo">Logo</h2>
         <CampoFoto tipo="logo" urlAtual={urlDaFoto(loja.slug, loja.logo)} mudanca={logo} aoMudar={setLogo} rotuloEscolher="Escolher logo" />
         {logo.tipo !== 'manter' && (
@@ -187,7 +212,7 @@ export function FormularioDadosLoja({ loja, email }: Props) {
       </Secao>
 
       <CamposComBarra>
-        <Secao aria-labelledby="sec-sobre">
+        <Secao aria-labelledby="sec-sobre" {...focar('topo')}>
           <h2 id="sec-sobre">Sobre a loja</h2>
           <p className="sub">Aparece no topo do cardápio.</p>
           <Campo rotulo="Nome da loja" htmlFor="loja-nome">
@@ -232,7 +257,7 @@ export function FormularioDadosLoja({ loja, email }: Props) {
         )}
 
         {carrinho && (
-          <Secao aria-labelledby="sec-entrega">
+          <Secao aria-labelledby="sec-entrega" {...focar('pedido')}>
             <h2 id="sec-entrega">Entrega e retirada</h2>
             <LinhaSwitch rotulo="Faz entrega" ligado={aceitaEntrega} aoMudar={setAceitaEntrega}>
               <div style={{ marginTop: 12 }}>
@@ -252,7 +277,7 @@ export function FormularioDadosLoja({ loja, email }: Props) {
         )}
 
         {carrinho && (
-          <Secao aria-labelledby="sec-pagamento">
+          <Secao aria-labelledby="sec-pagamento" {...focar('pedido')}>
             <h2 id="sec-pagamento">Formas de pagamento</h2>
             <LinhaSwitch rotulo="Pix" ligado={aceitaPix} aoMudar={setAceitaPix}>
               <div style={{ marginTop: 12 }}>
@@ -289,6 +314,6 @@ export function FormularioDadosLoja({ loja, email }: Props) {
       </Secao>
 
       {trocandoSenha && <TrocarSenha aoFechar={() => setTrocandoSenha(false)} />}
-    </>
+    </ComPrevia>
   );
 }

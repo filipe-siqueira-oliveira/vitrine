@@ -1,25 +1,65 @@
 'use client';
 /** Janela para criar ou editar um item: foto, nome, preço, descrição, categoria, opções e situação. */
-import { Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Trash2 } from 'lucide-react';
 import { useState, useTransition } from 'react';
+import styled from 'styled-components';
 import { excluirItem, salvarItem } from '@/app/(painel)/minha-loja/acoes';
 import { Button, mostrarAviso } from '@/components/ui';
 import { Campo, Confirmacao, Input, Select, Sheet, TextArea } from '@/components/ui/antd';
 import type { CategoriaEditavel, ItemEditavel } from '@/data/repositorios/lojista';
 import { lerPercentual, percentualDesconto, precoComDesconto } from '@/domain/promocao';
+import type { ModoPedido } from '@/domain/tipos';
 import { formatarPreco, lerValor } from '@/lib/formatar';
 import { urlDaFoto } from '@/lib/fotos';
+import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { enviarImagem } from '@/lib/imagens/enviarFoto';
+import { ID_ITEM_NOVO, type FocoPrevia, type RascunhoPrevia } from '@/lib/previa';
+import { breakpoints } from '@/theme/tokens';
 import { CampoFoto, type MudancaFoto } from './CampoFoto';
+import { PreviaTelaCheia } from './ComPrevia';
 import { CorpoJanela, LinhaSwitch, precoParaCampo } from './comum';
 import { EditorOpcoes } from './EditorOpcoes';
+import { PreviaCardapio, type PropsPrevia } from './PreviaCardapio';
 import { CamposPromocao, PreviaPromocao } from './PreviaPromocao';
-import { deEdicao, paraEdicao } from './opcoesEdicao';
+import { deEdicao, opcoesParaPrevia, paraEdicao } from './opcoesEdicao';
+
+/** No computador: formulário à esquerda, prévia do cardápio à direita (presa no topo ao rolar). */
+const DuasColunas = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+
+  > aside {
+    position: sticky;
+    top: 0;
+    padding: 16px 20px 16px 4px;
+    /* O celular da prévia cabe inteiro na altura da janela. */
+    --largura-celular: min(280px, calc((min(72vh, 760px) - 130px) / 2));
+  }
+`;
+
+const Rodape = styled.div`
+  display: flex;
+  gap: 8px;
+  > :last-child { flex: 1; }
+`;
+
+const Escondido = styled.p`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: ${({ theme }) => theme.raio.medio};
+  background: ${({ theme }) => theme.cor.superficieAfundada};
+  font-size: ${({ theme }) => theme.texto.sm};
+`;
 
 const SEM_CATEGORIA = '__sem__';
 
 interface Props {
   loja: string;
+  /** No carrinho, a prévia também mostra a janela do item ("Aberto") */
+  modoPedido: ModoPedido;
   /** null = item novo */
   item: ItemEditavel | null;
   categorias: CategoriaEditavel[];
@@ -28,7 +68,7 @@ interface Props {
   aoFechar: () => void;
 }
 
-export function EditorItem({ loja, item, categorias, categoriaInicial = null, aoFechar }: Props) {
+export function EditorItem({ loja, modoPedido, item, categorias, categoriaInicial = null, aoFechar }: Props) {
   const [nome, setNome] = useState(item?.nome ?? '');
   const [preco, setPreco] = useState(precoParaCampo(item?.preco ?? null));
   const [descricao, setDescricao] = useState(item?.descricao ?? '');
@@ -48,6 +88,9 @@ export function EditorItem({ loja, item, categorias, categoriaInicial = null, ao
   const [confirmarExclusao, setConfirmarExclusao] = useState(false);
   const [salvando, iniciarSalvar] = useTransition();
   const [excluindo, iniciarExcluir] = useTransition();
+  const computador = useMediaQuery(`(min-width: ${breakpoints.desktop}px)`);
+  const [vista, setVista] = useState<'lista' | 'aberto'>('lista');
+  const [previaAberta, setPreviaAberta] = useState(false);
 
   const nomesCategorias = categorias.map((c) => c.nome);
   // Categoria que não existe mais na lista (ex.: apagada em outra aba) vira "sem categoria".
@@ -63,6 +106,51 @@ export function EditorItem({ loja, item, categorias, categoriaInicial = null, ao
 
   const opcoesEditadas = deEdicao(grupos);
   const opcoesPrevia = opcoesEditadas.ok ? opcoesEditadas.opcoes : [];
+
+  // O que a prévia mostra: o item como está nos campos agora, antes de salvar.
+  const promoValida = promocao && !erroPromo && valorPromocional !== null;
+  const rascunho: RascunhoPrevia = {
+    item: {
+      linha: {
+        id: item?.id ?? null,
+        nome: nome.trim() || 'Nome do item',
+        descricao,
+        preco: valorNormal,
+        promocao: promoValida,
+        preco_promocional: promoValida ? valorPromocional : null,
+        categoria: categoriaValida,
+        disponivel,
+        visivel,
+        foto: item?.foto ?? null,
+        opcoes: opcoesParaPrevia(grupos),
+      },
+      ...(foto.tipo === 'nova' ? { fotoUrl: foto.imagem.previa } : foto.tipo === 'remover' ? { fotoUrl: null } : {}),
+    },
+  };
+  const carrinho = modoPedido === 'carrinho';
+  const focoPrevia: FocoPrevia = { tipo: 'item', id: item?.id ?? ID_ITEM_NOVO, abrir: carrinho && vista === 'aberto' };
+  const extraPrevia = (
+    <>
+      {!visivel && (
+        <Escondido>
+          <EyeOff size={16} aria-hidden /> Escondido: não aparece no cardápio.
+        </Escondido>
+      )}
+      {visivel && carrinho && (
+        <div style={{ display: 'flex', justifyContent: 'center' }}>
+          <div className="alternar" role="group" aria-label="O que mostrar na prévia">
+            <button type="button" aria-pressed={vista === 'lista'} onClick={() => setVista('lista')}>
+              Na lista
+            </button>
+            <button type="button" aria-pressed={vista === 'aberto'} onClick={() => setVista('aberto')}>
+              Aberto
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+  const previa: PropsPrevia = { loja, rascunho, foco: focoPrevia, extra: extraPrevia };
 
   const textoDesconto = (normal: number | null, promo: number | null) => String(percentualDesconto(normal, promo) ?? '');
 
@@ -146,108 +234,124 @@ export function EditorItem({ loja, item, categorias, categoriaInicial = null, ao
         aberto
         aoFechar={aoFechar}
         titulo={item ? 'Editar item' : 'Novo item'}
-        largura={540}
+        largura={computador ? 1000 : 540}
         rodape={
-          <Button bloco tamanho="lg" onClick={salvar} carregando={salvando}>
-            {item ? 'Salvar' : 'Criar item'}
-          </Button>
+          <Rodape>
+            {!computador && (
+              <Button variante="secundario" tamanho="lg" icone={<Eye size={18} />} onClick={() => setPreviaAberta(true)}>
+                Ver como fica
+              </Button>
+            )}
+            <Button bloco tamanho="lg" onClick={salvar} carregando={salvando}>
+              {item ? 'Salvar' : 'Criar item'}
+            </Button>
+          </Rodape>
         }
       >
-        <CorpoJanela>
-          {erro && (
-            <p className="erro" role="alert">
-              {erro}
-            </p>
-          )}
-          <CampoFoto tipo="foto" urlAtual={urlDaFoto(loja, item?.foto)} mudanca={foto} aoMudar={setFoto} />
+        <DuasColunas style={computador ? undefined : { display: 'block' }}>
+          <CorpoJanela>
+            {erro && (
+              <p className="erro" role="alert">
+                {erro}
+              </p>
+            )}
+            <CampoFoto tipo="foto" urlAtual={urlDaFoto(loja, item?.foto)} mudanca={foto} aoMudar={setFoto} />
 
-          <Campo rotulo="Nome" htmlFor="item-nome">
-            <Input id="item-nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={120} placeholder="Ex: X-Bacon" />
-          </Campo>
+            <Campo rotulo="Nome" htmlFor="item-nome">
+              <Input id="item-nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={120} placeholder="Ex: X-Bacon" />
+            </Campo>
 
-          <Campo rotulo="Preço" htmlFor="item-preco" opcional dica="Deixe vazio para mostrar “sob consulta”.">
-            <Input id="item-preco" inputMode="decimal" prefix="R$" value={preco} onChange={(e) => mudarPreco(e.target.value)} placeholder="0,00" />
-          </Campo>
+            <Campo rotulo="Preço" htmlFor="item-preco" opcional dica="Deixe vazio para mostrar “sob consulta”.">
+              <Input id="item-preco" inputMode="decimal" prefix="R$" value={preco} onChange={(e) => mudarPreco(e.target.value)} placeholder="0,00" />
+            </Campo>
 
-          <Campo rotulo="Descrição" htmlFor="item-descricao" opcional>
-            <TextArea
-              id="item-descricao"
-              value={descricao}
-              onChange={(e) => setDescricao(e.target.value)}
-              maxLength={600}
-              placeholder="Ex: Pão brioche, hambúrguer 150 g, bacon e queijo."
-            />
-          </Campo>
-
-          {categorias.length > 0 && (
-            <Campo rotulo="Categoria" htmlFor="item-categoria">
-              <Select
-                id="item-categoria"
-                value={categoriaValida ?? SEM_CATEGORIA}
-                onChange={(v) => setCategoria(v === SEM_CATEGORIA ? null : v)}
-                options={[
-                  ...categorias.map((c) => ({ value: c.nome, label: c.nome })),
-                  { value: SEM_CATEGORIA, label: 'Sem categoria' },
-                ]}
+            <Campo rotulo="Descrição" htmlFor="item-descricao" opcional>
+              <TextArea
+                id="item-descricao"
+                value={descricao}
+                onChange={(e) => setDescricao(e.target.value)}
+                maxLength={600}
+                placeholder="Ex: Pão brioche, hambúrguer 150 g, bacon e queijo."
               />
             </Campo>
-          )}
 
-          <EditorOpcoes grupos={grupos} aoMudar={setGrupos} formatoInvalido={!opcoesIniciais.valido} />
-
-          <LinhaSwitch rotulo="À venda" dica="Desligado, aparece como esgotado e não dá para pedir." ligado={disponivel} aoMudar={setDisponivel} />
-
-          <LinhaSwitch
-            rotulo="Em promoção"
-            dica="Aparece em destaque no topo do cardápio."
-            ligado={promocao}
-            aoMudar={setPromocao}
-          >
-            <CamposPromocao $comPercentual={valorNormal !== null}>
-              {valorNormal !== null && (
-                <Campo rotulo="Desconto" htmlFor="item-desconto" erro={erroDesconto}>
-                  <Input
-                    id="item-desconto"
-                    inputMode="decimal"
-                    suffix="%"
-                    value={desconto}
-                    onChange={(e) => mudarDesconto(e.target.value)}
-                    placeholder="10"
-                    erro={!!erroDesconto}
-                  />
-                </Campo>
-              )}
-              <Campo rotulo="Preço na promoção" htmlFor="item-promo" erro={erroPromo}>
-                <Input
-                  id="item-promo"
-                  inputMode="decimal"
-                  prefix="R$"
-                  value={precoPromo}
-                  onChange={(e) => mudarPrecoPromo(e.target.value)}
-                  placeholder="0,00"
-                  erro={!!erroPromo}
+            {categorias.length > 0 && (
+              <Campo rotulo="Categoria" htmlFor="item-categoria">
+                <Select
+                  id="item-categoria"
+                  value={categoriaValida ?? SEM_CATEGORIA}
+                  onChange={(v) => setCategoria(v === SEM_CATEGORIA ? null : v)}
+                  options={[
+                    ...categorias.map((c) => ({ value: c.nome, label: c.nome })),
+                    { value: SEM_CATEGORIA, label: 'Sem categoria' },
+                  ]}
                 />
               </Campo>
-            </CamposPromocao>
-            {!erroPromo && !erroDesconto && (
-              <PreviaPromocao normal={valorNormal} promocional={valorPromocional} opcoes={opcoesPrevia} />
             )}
-          </LinhaSwitch>
 
-          <LinhaSwitch
-            rotulo="Mostrar no cardápio"
-            dica="Desligado, o item fica guardado aqui, mas some do cardápio."
-            ligado={visivel}
-            aoMudar={setVisivel}
-          />
+            <EditorOpcoes grupos={grupos} aoMudar={setGrupos} formatoInvalido={!opcoesIniciais.valido} />
 
-          {item && (
-            <Button className="excluir" variante="perigo" icone={<Trash2 size={18} />} onClick={() => setConfirmarExclusao(true)}>
-              Excluir item
-            </Button>
+            <LinhaSwitch rotulo="À venda" dica="Desligado, aparece como esgotado e não dá para pedir." ligado={disponivel} aoMudar={setDisponivel} />
+
+            <LinhaSwitch
+              rotulo="Em promoção"
+              dica="Aparece em destaque no topo do cardápio."
+              ligado={promocao}
+              aoMudar={setPromocao}
+            >
+              <CamposPromocao $comPercentual={valorNormal !== null}>
+                {valorNormal !== null && (
+                  <Campo rotulo="Desconto" htmlFor="item-desconto" erro={erroDesconto}>
+                    <Input
+                      id="item-desconto"
+                      inputMode="decimal"
+                      suffix="%"
+                      value={desconto}
+                      onChange={(e) => mudarDesconto(e.target.value)}
+                      placeholder="10"
+                      erro={!!erroDesconto}
+                    />
+                  </Campo>
+                )}
+                <Campo rotulo="Preço na promoção" htmlFor="item-promo" erro={erroPromo}>
+                  <Input
+                    id="item-promo"
+                    inputMode="decimal"
+                    prefix="R$"
+                    value={precoPromo}
+                    onChange={(e) => mudarPrecoPromo(e.target.value)}
+                    placeholder="0,00"
+                    erro={!!erroPromo}
+                  />
+                </Campo>
+              </CamposPromocao>
+              {!erroPromo && !erroDesconto && (
+                <PreviaPromocao normal={valorNormal} promocional={valorPromocional} opcoes={opcoesPrevia} />
+              )}
+            </LinhaSwitch>
+
+            <LinhaSwitch
+              rotulo="Mostrar no cardápio"
+              dica="Desligado, o item fica guardado aqui, mas some do cardápio."
+              ligado={visivel}
+              aoMudar={setVisivel}
+            />
+
+            {item && (
+              <Button className="excluir" variante="perigo" icone={<Trash2 size={18} />} onClick={() => setConfirmarExclusao(true)}>
+                Excluir item
+              </Button>
+            )}
+          </CorpoJanela>
+          {computador && (
+            <aside aria-label="Prévia do cardápio">
+              <PreviaCardapio {...previa} />
+            </aside>
           )}
-        </CorpoJanela>
+        </DuasColunas>
       </Sheet>
+
+      {!computador && <PreviaTelaCheia aberta={previaAberta} aoFechar={() => setPreviaAberta(false)} previa={previa} />}
 
       {item && (
         <Confirmacao

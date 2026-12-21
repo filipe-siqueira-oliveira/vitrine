@@ -14,6 +14,8 @@ export const PaginaPainel = styled.main`
   padding: 16px max(16px, env(safe-area-inset-left)) calc(96px + env(safe-area-inset-bottom));
 
   ${({ theme }) => theme.mq.tablet} { padding: 24px 32px 96px; }
+  /* No computador a prévia do cardápio fica ao lado do conteúdo. */
+  ${({ theme }) => theme.mq.desktop} { max-width: 1160px; }
 `;
 
 const Topo = styled.header`

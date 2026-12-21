@@ -245,7 +245,7 @@ export function ItemLinha({ item }: { item: Item }) {
   );
 
   return (
-    <Linha data-esgotado={!podePedir || undefined} $elegante={elegante}>
+    <Linha data-item={item.id} data-esgotado={!podePedir || undefined} $elegante={elegante}>
       <div className="texto">
         {elegante ? (
           <div className="titulo">

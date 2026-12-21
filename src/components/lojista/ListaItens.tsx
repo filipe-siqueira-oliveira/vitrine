@@ -12,6 +12,7 @@ import { alterarDisponivel, reordenarItens } from '@/app/(painel)/minha-loja/aco
 import { Button, Foto, IconButton, mostrarAviso } from '@/components/ui';
 import { Switch } from '@/components/ui/antd';
 import type { CategoriaEditavel, ItemEditavel } from '@/data/repositorios/lojista';
+import type { ModoPedido } from '@/domain/tipos';
 import { formatarPreco, iniciais } from '@/lib/formatar';
 import { urlDaFoto } from '@/lib/fotos';
 import { BarraLista, Cartao, Dica, Etiqueta, Linha, Miniatura, TituloGrupo } from './comum';
@@ -81,11 +82,13 @@ function textoPreco(i: ItemEditavel) {
 
 interface Props {
   loja: string;
+  /** Jeito de pedir da loja: no carrinho, a prévia do item também mostra a janela dele */
+  modoPedido: ModoPedido;
   itens: ItemEditavel[];
   categorias: CategoriaEditavel[];
 }
 
-export function ListaItens({ loja, itens, categorias }: Props) {
+export function ListaItens({ loja, modoPedido, itens, categorias }: Props) {
   const [lista, mudarOtimista] = useOptimistic(itens, aplicar);
   const [, iniciar] = useTransition();
   const [ordenando, setOrdenando] = useState(false);
@@ -228,6 +231,7 @@ export function ListaItens({ loja, itens, categorias }: Props) {
         <EditorItem
           key={editando.item?.id ?? `novo-${editando.categoria ?? ''}`}
           loja={loja}
+          modoPedido={modoPedido}
           item={editando.item}
           categorias={categorias}
           categoriaInicial={editando.categoria}

@@ -258,6 +258,14 @@ formas de pagamento e logo), a **aparência** (estilo, cores e jeito de pedir, c
 **mensagens e textos** (o que vai para o WhatsApp e as perguntas do pedido, com prévia). Muda no
 cardápio na hora.
 
+**Prévia em tudo, antes de salvar.** No computador, ao lado de cada aba (itens, categorias, dados
+da loja, aparência) e dentro da janela de editar item fica um celular com o cardápio de verdade, que
+muda enquanto o lojista digita, antes de salvar. Dá para trocar entre "Celular" e "Computador" e, no
+item, entre "Na lista" e "Aberto" (a janela que o cliente vê ao tocar). Em dados da loja, mexer em
+entrega ou pagamento mostra o formulário do pedido. No celular não cabe ao lado: aparece o botão
+**Ver como fica**, que abre a prévia na tela toda. A prévia é só para o lojista: os clientes não
+veem nada até ele salvar, e o carrinho de teste da prévia não se mistura com o de verdade.
+
 ```bash
 npm run lojista -- chapa-do-tonho email@do-lojista.com
 ```
